@@ -21,3 +21,9 @@ grant insert (workshop_id, name, material_type, condition, unit, quantity_availa
   suitable_for, provenance, notes) on public.materials to authenticated;
 grant update (name, material_type, condition, unit, quantity_available, quality_grade, colour,
   suitable_for, provenance, notes) on public.materials to authenticated;
+
+revoke insert, update on public.workshops from authenticated;
+grant insert (owner_id, name, description, location_district, location_detail, offers_delivery,
+  is_accepting_orders) on public.workshops to authenticated;
+grant update (name, description, location_district, location_detail, offers_delivery,
+  is_accepting_orders) on public.workshops to authenticated;
