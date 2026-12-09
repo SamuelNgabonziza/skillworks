@@ -69,10 +69,12 @@ export default function RequestDetail() {
 
   const save = () => supabase.from('requests').update(form).eq('id', id).then(check)
 
+  // Saving an open request discards its matches on the server, so matching runs again.
   const saveOnly = () => run('save', async () => {
     await save()
+    if (request.status === 'open') await invokeFunction('match-request', { request_id: id })
     await reload()
-    setNotice('Requirements saved.')
+    setNotice(request.status === 'open' ? 'Requirements saved and artisans re-matched.' : 'Requirements saved.')
   })
 
   const confirmAndMatch = () => run('confirm', async () => {
