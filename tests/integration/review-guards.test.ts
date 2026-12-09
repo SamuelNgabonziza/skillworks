@@ -92,3 +92,13 @@ describe('request edits', () => {
     expect(quote.error).not.toBeNull()
   })
 })
+
+describe('expired quotations', () => {
+  it('stop protecting the stock they offered', async () => {
+    const { shop, quote } = await circularOrder()
+    expect((await admin.from('quotations').update({ valid_until: '2020-01-01' }).eq('id', quote.id)).error).toBeNull()
+    const del = await shop.artisan.client.from('materials').delete().eq('id', shop.recovered.id).select()
+    expect(del.error).toBeNull()
+    expect(del.data).toHaveLength(1)
+  })
+})
