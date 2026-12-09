@@ -1,5 +1,8 @@
 import { expect } from 'vitest'
 import { admin, newUser } from './helpers.ts'
+import type { Database } from '../../src/types/database.types.ts'
+
+type SubmitArgs = Database['public']['Functions']['submit_quotation']['Args']
 
 export const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 
@@ -47,7 +50,7 @@ export async function matchEligible(requestId: string, workshopId: string) {
   expect(error).toBeNull()
 }
 
-export function quotationArgs(requestId: string, overrides: Record<string, unknown> = {}) {
+export function quotationArgs(requestId: string, overrides: Record<string, unknown> = {}): SubmitArgs {
   return {
     p_request_id: requestId,
     p_route: 'recovered_production' as const,
@@ -58,7 +61,7 @@ export function quotationArgs(requestId: string, overrides: Record<string, unkno
     p_assumptions: '',
     p_baseline_new_material_qty: 4,
     p_baseline_unit: 'kg' as const,
-    p_materials: [] as unknown,
+    p_materials: [],
     ...overrides,
-  }
+  } as SubmitArgs
 }
