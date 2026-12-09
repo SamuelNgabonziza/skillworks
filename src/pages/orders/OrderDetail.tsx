@@ -61,6 +61,7 @@ export default function OrderDetail() {
     }
   }
   const noteArg = note.trim() || undefined
+  const usageMissing = q.route !== 'repair' && data.usage.length === 0
 
   const artisanActions = isArtisan && (
     <>
@@ -72,7 +73,7 @@ export default function OrderDetail() {
       )}
       {order.status === 'accepted' && <Button onClick={() => act('start', () => supabase.rpc('start_order', { p_order_id: id, p_note: noteArg }))} loading={busy === 'start'} disabled={busy !== null}><Play className="h-4 w-4" aria-hidden /> Start work</Button>}
       {order.status === 'in_progress' && (
-        <Button onClick={() => act('ready', () => supabase.rpc('mark_order_ready', { p_order_id: id, p_note: noteArg }))} loading={busy === 'ready'} disabled={busy !== null || data.usage.length === 0} title={data.usage.length === 0 ? 'Record the materials used first' : undefined}>
+        <Button onClick={() => act('ready', () => supabase.rpc('mark_order_ready', { p_order_id: id, p_note: noteArg }))} loading={busy === 'ready'} disabled={busy !== null || usageMissing} title={usageMissing ? 'Record the materials used first' : undefined}>
           <ClipboardCheck className="h-4 w-4" aria-hidden /> Mark ready for customer
         </Button>
       )}
@@ -108,7 +109,7 @@ export default function OrderDetail() {
         {hasActions && (
           <Card>
             <h2 className="mb-3 text-lg font-semibold text-ink">Next step</h2>
-            <p className="mb-3 text-sm text-slate-600">{nextStepText(order, isArtisan, data.usage.length > 0)}</p>
+            <p className="mb-3 text-sm text-slate-600">{nextStepText(order, isArtisan, data.usage.length > 0, q.route === 'repair')}</p>
             {order.status !== 'ready_for_confirmation' && (
               <div className="mb-3 max-w-md"><Field label="Note (optional)" htmlFor="order-note"><Input id="order-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
             )}
@@ -173,14 +174,15 @@ export default function OrderDetail() {
   )
 }
 
-function nextStepText(order: Pick<Order, 'status'>, isArtisan: boolean, hasUsage: boolean): string {
+function nextStepText(order: Pick<Order, 'status'>, isArtisan: boolean, hasUsage: boolean, isRepair: boolean): string {
   switch (order.status) {
     case 'pending_acceptance':
       return isArtisan ? 'The customer accepted your quotation and the materials are reserved. Accept to commit, or decline to release them.' : 'Waiting for the artisan to accept. You can cancel until work starts.'
     case 'accepted':
       return isArtisan ? 'Start work when you begin production.' : 'The artisan has accepted. You can still cancel before work starts.'
     case 'in_progress':
-      return hasUsage ? 'Material use is recorded. Mark the order ready when the customer can collect it.' : 'Record the materials you actually used, then mark the order ready.'
+      if (hasUsage) return 'Material use is recorded. Mark the order ready when the customer can collect it.'
+      return isRepair ? 'Record any materials you used (a repair may need none), then mark the order ready.' : 'Record the materials you actually used, then mark the order ready.'
     case 'ready_for_confirmation':
       return 'Check the finished order. Confirming completion records the final material and financial outcome.'
     default:
