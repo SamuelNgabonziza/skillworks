@@ -212,8 +212,9 @@ export function matchRequest(req: MatchRequest, workshops: MatchWorkshop[], toda
             planned = take(newPool, needed)
           }
           const covered = sumQty(planned)
+          // Inventory is private to the workshop: say stock is short without disclosing how much it holds.
           if (covered < needed)
-            exclusions.push(`Insufficient compatible material: ${fmt(covered)} of ${fmt(needed)} ${unit} unreserved`)
+            exclusions.push(`Not enough unreserved compatible material for the ${fmt(needed)} ${unit} needed`)
           const recoveredQty = sumQty(planned.filter((p) => p.condition === 'recovered'))
           conservation = needed > 0 ? round(Math.min(recoveredQty, needed) / needed, 4) : 0
         }

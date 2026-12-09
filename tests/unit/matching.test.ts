@@ -58,7 +58,8 @@ describe('matching engine', () => {
     const results = matchRequest(request, [shop({ materials: [mat({ id: 'rec', quantity_available: 3, quantity_reserved: 1 })] })], today)
     const circular = byRoute(results, 'recovered_production')
     expect(circular.eligible).toBe(false)
-    expect(circular.exclusion_reasons[0]).toMatch(/Insufficient compatible material: 2 of 4 kg/)
+    expect(circular.exclusion_reasons[0]).toBe('Not enough unreserved compatible material for the 4 kg needed')
+    expect(circular.exclusion_reasons.join(' ')).not.toMatch(/\b2\b/)
   })
 
   it('excludes missing capability, closed workshops and impossible deadlines', () => {
