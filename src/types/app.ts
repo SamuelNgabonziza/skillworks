@@ -1,0 +1,16 @@
+import type { Database } from './database.types.ts'
+
+type Tables = Database['public']['Tables']
+export type Profile = Tables['profiles']['Row']
+export type Workshop = Tables['workshops']['Row']
+export type Capability = Tables['workshop_capabilities']['Row']
+export type Material = Tables['materials']['Row']
+export type RequestRow = Tables['requests']['Row']
+export type RequestMatch = Tables['request_matches']['Row']
+export type Quotation = Tables['quotations']['Row']
+export type QuotationMaterial = Tables['quotation_materials']['Row']
+export type Order = Tables['orders']['Row']
+export type OrderEvent = Tables['order_events']['Row']
+export type MaterialUsage = Tables['material_usage']['Row']
+export type ImpactRecord = Tables['impact_records']['Row']
+export type UserRole = Database['public']['Enums']['user_role']

@@ -1,2 +1,31 @@
-# skillworks
-This is a platform to allow people with skills to access available capital and materials and also allow reusing and utilisation of resources.
+# SkillWorks
+
+**Empowering People. Preserving Resources.** — AI-powered circular commerce for textiles, bags and accessories.
+Customers and entrepreneurs reach local artisans, existing workshop capacity and suitable recovered materials to
+repair instead of replace and produce with fewer new resources. Built for IEEE CS SYP TechX Uganda 2026 (AI for Sustainability).
+
+## Stack
+React + TypeScript + Vite · Tailwind CSS · Supabase (Postgres, Auth, Storage, Edge Functions) · Gemini API ·
+Vitest · Playwright · Lucide · Vercel.
+
+## Quick start (local)
+Requirements: Node 20+, Docker, [Supabase CLI](https://supabase.com/docs/guides/cli).
+```bash
+npm ci
+supabase start            # local Postgres/Auth/Storage
+supabase db reset         # apply migrations
+cp .env.example .env.local  # set VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY from `supabase status`
+npm run dev
+```
+
+## Scripts
+`npm run typecheck` · `npm run lint` · `npm test` (unit) · `npm run test:integration` (RLS/RPC against local stack) ·
+`npm run test:e2e` (Playwright desktop + mobile) · `npm run build`.
+
+## Documentation
+- [Product spec](docs/PRODUCT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [UI guidelines](docs/UI_GUIDELINES.md)
+- [Master instructions](docs/DEVIN_INSTRUCTIONS.md) · [Acceptance tests](docs/ACCEPTANCE_TESTS.md) · [Demo script](docs/DEMO_SCRIPT.md)
+- [Project status](PROJECT_STATUS.md) · [Agent rules](AGENTS.md)
+
+Security: only the Supabase URL and anon key are exposed to the browser. Gemini and service-role keys are Edge
+Function secrets. Never commit `.env` files.

@@ -1,0 +1,48 @@
+# SkillWorks — Architecture
+
+## Overview
+```
+Browser (React + Vite SPA, Vercel)
+  │  supabase-js with anon key + user JWT
+  ├──► Supabase PostgREST  ── tables protected by RLS + explicit grants
+  ├──► Supabase RPC        ── security-definer functions for critical transitions
+  ├──► Supabase Storage    ── private bucket `request-images` (owner folder policy, 5 MB, jpeg/png/webp)
+  └──► Supabase Edge Functions (Deno)
+         ├─ extract-requirements  → Gemini API (GEMINI_API_KEY secret), schema-validated output
+         └─ match-request         → circular fulfilment engine (src/engine) using service role reads
+```
+
+## Source layout
+- `src/pages` — route screens. `src/components` — shell and design-system primitives.
+- `src/services` — Supabase client, auth context and data access.
+- `src/engine` — pure TypeScript domain logic (matching/ranking, impact calculations, requirement schema),
+  unit-tested with Vitest and imported by Edge Functions so the browser and backend share one implementation.
+- `src/utils` — formatting and small hooks. `src/types` — generated DB types (`supabase gen types`) + aliases.
+- `supabase/migrations` — version-controlled SQL. `supabase/functions` — Edge Functions.
+- `tests/unit`, `tests/integration` (against local Supabase), `tests/e2e` (Playwright, desktop + mobile).
+
+## Data model
+profiles, workshops, workshop_capabilities, materials, requests, request_matches, quotations, quotation_materials,
+orders, order_events, material_usage, impact_records, plus platform_settings (commission rate) and ai_requests_log
+(rate limiting). UUID keys, timestamps, FKs, check constraints, integer UGX (`bigint`), `numeric(12,3)` quantities,
+`is_demo` and `provenance` (`estimated` / `measured` / `declared`) on evidence-bearing rows.
+
+Key integrity rules:
+- `orders_one_live_per_request` partial unique index + row locks → no duplicate live orders under concurrency.
+- `quotation_id` unique on orders; `quotation_snapshot` jsonb freezes accepted terms.
+- `materials_reserved_le_available` check → no overselling; reservations adjusted only inside RPCs.
+- `impact_records.order_id` unique → no double counting.
+
+## Security
+- RLS on every public table; `revoke all` from anon/authenticated then explicit grants.
+- Profiles: role from sign-up metadata limited to customer/artisan; `role`, `is_admin`, `is_demo` not client-writable
+  (column grants + trigger guard).
+- Customers see own requests/orders; artisans see own workshop, inventory, quotations, orders and only requests
+  matched to their workshop. Workshop public profile/capabilities visible to signed-in users.
+- Requests are editable only in draft/open and never after quotations exist (keeps quotes comparable).
+- Edge Functions verify the user JWT, validate input, rate-limit, and return safe errors. Gemini key never leaves the server.
+
+## Environments
+- Local: `supabase start` (Docker), `.env.local` with local URL/anon key.
+- Remote: Supabase project `pnppdridnghzakkmebzw` (migrations via `supabase db push`, functions via
+  `supabase functions deploy`, secrets via `supabase secrets set`). Vercel hosts `dist/` after approval.
