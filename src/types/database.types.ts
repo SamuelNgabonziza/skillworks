@@ -155,9 +155,11 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "commission_rate": number,"completed_at": string | null,"created_at": string,"customer_id": string,"id": string,"is_demo": boolean,"quotation_id": string,"quotation_snapshot": NonNullable<Json>,"request_id": string,"status": Database["public"]['Enums']["order_status"],"total_price_ugx": number,"updated_at": string,"workshop_id": string
+                    "commission_rate": number,"completed_at": string | null,"created_at": string,"customer_id": string,"id": string,"is_demo": boolean,"quotation_id": string,"quotation_snapshot": NonNullable<Json>,"request_id": string,"status": Database["public"]['Enums']["order_status"],"total_price_ugx": number,"updated_at": string,"workshop_id": string,"_order_reservations": {
+              "material_id": string,"quantity": number
+            } | null,"_release_reservations": undefined | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "_order_reservations" | "_release_reservations"
                   Insert: {
                     "commission_rate": number,"completed_at"?: string | null,"created_at"?: string,"customer_id": string,"id"?: string,"is_demo"?: boolean,"quotation_id": string,"quotation_snapshot": NonNullable<Json>,"request_id": string,"status"?: Database["public"]['Enums']["order_status"],"total_price_ugx": number,"updated_at"?: string,"workshop_id": string
                   }
@@ -319,14 +321,14 @@ isOneToOne: false
                   ]
                 },"workshop_capabilities": {
                   Row: {
-                    "created_at": string,"equipment": string | null,"id": string,"min_lead_time_days": number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"updated_at": string,"weekly_capacity_units": number,"workshop_id": string
+                    "created_at": string,"equipment": string | null,"id": string,"material_per_unit": number | null,"material_unit": Database["public"]['Enums']["material_unit"] | null,"min_lead_time_days": number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"updated_at": string,"weekly_capacity_units": number,"workshop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"min_lead_time_days"?: number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"updated_at"?: string,"weekly_capacity_units": number,"workshop_id": string
+                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"material_per_unit"?: number | null,"material_unit"?: Database["public"]['Enums']["material_unit"] | null,"min_lead_time_days"?: number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"updated_at"?: string,"weekly_capacity_units": number,"workshop_id": string
                   }
                   Update: {
-                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"min_lead_time_days"?: number,"product_category"?: Database["public"]['Enums']["product_category"],"service"?: Database["public"]['Enums']["service_type"],"updated_at"?: string,"weekly_capacity_units"?: number,"workshop_id"?: string
+                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"material_per_unit"?: number | null,"material_unit"?: Database["public"]['Enums']["material_unit"] | null,"min_lead_time_days"?: number,"product_category"?: Database["public"]['Enums']["product_category"],"service"?: Database["public"]['Enums']["service_type"],"updated_at"?: string,"weekly_capacity_units"?: number,"workshop_id"?: string
                   }
                   Relationships: [
                     {
@@ -363,7 +365,103 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "can_view_order":
+            "_artisan_order":
+{ Args: { "p_order_id": string }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"_customer_order":
+{ Args: { "p_order_id": string }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"_order_reservations":
+{ Args: { "p_order": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: {
+              "material_id": string,"quantity": number
+            }[]
+                           },
+"_order_transition":
+{ Args: { "p_note": string,"p_order": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']>,"p_to": Database["public"]['Enums']["order_status"] }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"_release_reservations":
+{ Args: { "p_order": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: undefined
+                           },
+"accept_quotation":
+{ Args: { "p_quotation_id": string }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"can_view_order":
 { Args: { "p_order_id": string }; Returns: boolean
                            },
 "can_view_quotation":
@@ -372,6 +470,134 @@ isOneToOne: true
 "can_view_request":
 { Args: { "p_request_id": string }; Returns: boolean
                            },
+"cancel_order":
+{ Args: { "p_note"?: string,"p_order_id": string }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"cancel_request":
+{ Args: { "p_request_id": string }; Returns: {
+              "ai_extraction": Json | null,
+"ai_model": string | null,
+"ai_status": Database["public"]['Enums']["ai_status"],
+"budget_is_mandatory": boolean,
+"budget_ugx": number | null,
+"colour": string | null,
+"created_at": string,
+"customer_id": string,
+"deadline": string | null,
+"dimensions": string | null,
+"id": string,
+"image_observations": (string)[],
+"intended_use": string | null,
+"is_demo": boolean,
+"location_district": string | null,
+"material_preference": Database["public"]['Enums']["material_preference"],
+"missing_information": (string)[],
+"product": string | null,
+"product_category": Database["public"]['Enums']["product_category"] | null,
+"quantity": number | null,
+"raw_description": string,
+"reference_image_path": string | null,
+"request_type": Database["public"]['Enums']["request_type"],
+"required_materials": (string)[],
+"requirements_confirmed_at": string | null,
+"special_requirements": string | null,
+"status": Database["public"]['Enums']["request_status"],
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"confirm_order_completion":
+{ Args: { "p_order_id": string }; Returns: {
+              "actual_new_material_qty": number,
+"artisan_proceeds_ugx": number,
+"baseline_new_material_qty": number | null,
+"commission_rate": number,
+"commission_ugx": number,
+"comparable_conventional_price_ugx": number | null,
+"created_at": string,
+"customer_id": string,
+"customer_savings_ugx": number | null,
+"id": string,
+"is_demo": boolean,
+"new_material_reduction_pct": number | null,
+"new_material_reduction_qty": number | null,
+"order_id": string,
+"order_value_ugx": number,
+"provenance": Database["public"]['Enums']["data_provenance"],
+"recovered_material_qty": number,
+"request_type": Database["public"]['Enums']["request_type"],
+"route": Database["public"]['Enums']["fulfilment_route"],
+"unit": Database["public"]['Enums']["material_unit"] | null,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "impact_records"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"confirm_request":
+{ Args: { "p_request_id": string }; Returns: {
+              "ai_extraction": Json | null,
+"ai_model": string | null,
+"ai_status": Database["public"]['Enums']["ai_status"],
+"budget_is_mandatory": boolean,
+"budget_ugx": number | null,
+"colour": string | null,
+"created_at": string,
+"customer_id": string,
+"deadline": string | null,
+"dimensions": string | null,
+"id": string,
+"image_observations": (string)[],
+"intended_use": string | null,
+"is_demo": boolean,
+"location_district": string | null,
+"material_preference": Database["public"]['Enums']["material_preference"],
+"missing_information": (string)[],
+"product": string | null,
+"product_category": Database["public"]['Enums']["product_category"] | null,
+"quantity": number | null,
+"raw_description": string,
+"reference_image_path": string | null,
+"request_type": Database["public"]['Enums']["request_type"],
+"required_materials": (string)[],
+"requirements_confirmed_at": string | null,
+"special_requirements": string | null,
+"status": Database["public"]['Enums']["request_status"],
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "current_role_is":
 { Args: { "p_role": Database["public"]['Enums']["user_role"] }; Returns: boolean
                            },
@@ -383,12 +609,145 @@ isOneToOne: true
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"mark_order_ready":
+{ Args: { "p_note"?: string,"p_order_id": string }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "owns_workshop":
 { Args: { "p_workshop_id": string }; Returns: boolean
                            },
+"record_material_usage":
+{ Args: { "p_items": Json,"p_order_id": string }; Returns: {
+              "condition": Database["public"]['Enums']["material_condition"],
+"created_at": string,
+"id": string,
+"material_id": string | null,
+"material_type": string,
+"order_id": string,
+"provenance": Database["public"]['Enums']["data_provenance"],
+"quantity_used": number,
+"recorded_by": string | null,
+"unit": Database["public"]['Enums']["material_unit"]
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "material_usage"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"respond_to_order":
+{ Args: { "p_accept": boolean,"p_note"?: string,"p_order_id": string }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "shares_order_with":
 { Args: { "p_profile_id": string }; Returns: boolean
-                           }
+                           },
+"start_order":
+{ Args: { "p_note"?: string,"p_order_id": string }; Returns: {
+              "commission_rate": number,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string,
+"id": string,
+"is_demo": boolean,
+"quotation_id": string,
+"quotation_snapshot": NonNullable<Json>,
+"request_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"submit_quotation":
+{ Args: { "p_assumptions": string,"p_baseline_new_material_qty": number,"p_baseline_unit": Database["public"]['Enums']["material_unit"],"p_expected_completion_date": string,"p_materials": Json,"p_method": string,"p_request_id": string,"p_route": Database["public"]['Enums']["fulfilment_route"],"p_total_price_ugx": number,"p_valid_until": string }; Returns: {
+              "assumptions": string | null,
+"baseline_new_material_qty": number | null,
+"baseline_unit": Database["public"]['Enums']["material_unit"] | null,
+"created_at": string,
+"expected_completion_date": string,
+"id": string,
+"is_demo": boolean,
+"method": string,
+"request_id": string,
+"route": Database["public"]['Enums']["fulfilment_route"],
+"status": Database["public"]['Enums']["quotation_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"valid_until": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "quotations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"withdraw_quotation":
+{ Args: { "p_quotation_id": string }; Returns: {
+              "assumptions": string | null,
+"baseline_new_material_qty": number | null,
+"baseline_unit": Database["public"]['Enums']["material_unit"] | null,
+"created_at": string,
+"expected_completion_date": string,
+"id": string,
+"is_demo": boolean,
+"method": string,
+"request_id": string,
+"route": Database["public"]['Enums']["fulfilment_route"],
+"status": Database["public"]['Enums']["quotation_status"],
+"total_price_ugx": number,
+"updated_at": string,
+"valid_until": string,
+"workshop_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "quotations"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             "ai_status": "not_requested"|"succeeded"|"failed"|"manual","data_provenance": "estimated"|"measured"|"declared","fulfilment_route": "repair"|"recovered_production"|"new_production","material_condition": "new"|"recovered","material_preference": "prefer_recovered"|"recovered_only"|"new_only"|"no_preference","material_unit": "kg"|"m"|"pieces","order_status": "pending_acceptance"|"accepted"|"in_progress"|"ready_for_confirmation"|"completed"|"rejected"|"cancelled","product_category": "bags"|"clothing"|"accessories"|"home_textiles","quality_grade": "A"|"B"|"C","quotation_status": "submitted"|"accepted"|"rejected"|"withdrawn","request_status": "draft"|"open"|"ordered"|"completed"|"cancelled","request_type": "production"|"repair","service_type": "production"|"repair","user_role": "customer"|"artisan"
