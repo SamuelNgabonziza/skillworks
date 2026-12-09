@@ -25,15 +25,17 @@ Deno.serve(async (req) => {
   if (!request || request.customer_id !== auth.userId) return json({ error: 'Request not found' }, 404)
   if (!['draft', 'open'].includes(request.status)) return json({ error: 'This request can no longer be edited' }, 409)
 
+  // Record the attempt before counting, so overlapping calls cannot all pass the quota check.
+  const { data: attempt, error: logError } = await auth.admin.from('ai_requests_log').insert({ user_id: auth.userId, succeeded: false }).select('id').single()
+  if (logError || !attempt) return json({ error: UNAVAILABLE }, 503)
   const since = new Date(Date.now() - 3_600_000).toISOString()
   const { count } = await auth.admin.from('ai_requests_log').select('id', { count: 'exact', head: true }).eq('user_id', auth.userId).gte('created_at', since)
-  if ((count ?? 0) >= HOURLY_LIMIT) return json({ error: 'AI request limit reached. Please try later or enter details manually.' }, 429)
+  if ((count ?? 0) > HOURLY_LIMIT) return json({ error: 'AI request limit reached. Please try later or enter details manually.' }, 429)
 
   const apiKey = Deno.env.get('GEMINI_API_KEY')
   if (!apiKey) return json({ error: UNAVAILABLE }, 503)
 
   const fail = async (status: number, message: string) => {
-    await auth.admin.from('ai_requests_log').insert({ user_id: auth.userId, succeeded: false })
     await auth.admin.from('requests').update({ ai_status: 'failed' }).eq('id', requestId)
     return json({ error: message }, status)
   }
@@ -92,6 +94,6 @@ Deno.serve(async (req) => {
     .select()
     .single()
   if (error) return await fail(409, 'Requirements could not be updated (quotations may already exist).')
-  await auth.admin.from('ai_requests_log').insert({ user_id: auth.userId, succeeded: true })
+  await auth.admin.from('ai_requests_log').update({ succeeded: true }).eq('id', attempt.id)
   return json({ request: updated })
 })
