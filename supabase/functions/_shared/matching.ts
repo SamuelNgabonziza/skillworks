@@ -207,7 +207,8 @@ export function matchRequest(req: MatchRequest, workshops: MatchWorkshop[], toda
           if (route === 'recovered_production') {
             const recovered = take(recoveredPool, needed)
             if (recovered.length === 0) exclusions.push('No compatible recovered material in stock')
-            planned = [...recovered, ...take(newPool, round(needed - sumQty(recovered)))]
+            const topUp = req.material_preference === 'recovered_only' ? [] : take(newPool, round(needed - sumQty(recovered)))
+            planned = [...recovered, ...topUp]
           } else {
             planned = take(newPool, needed)
           }

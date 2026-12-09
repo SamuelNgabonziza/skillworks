@@ -62,6 +62,13 @@ describe('matching engine', () => {
     expect(circular.exclusion_reasons.join(' ')).not.toMatch(/\b2\b/)
   })
 
+  it('never tops up recovered-only requests with new material', () => {
+    const short = shop({ materials: [mat({ id: 'rec', quantity_available: 3 }), mat({ id: 'new', condition: 'new', quantity_available: 10 })] })
+    const [only] = matchRequest({ ...request, material_preference: 'recovered_only' }, [short], today)
+    expect(only.eligible).toBe(false)
+    expect(only.exclusion_reasons).toContain('Not enough unreserved compatible material for the 4 kg needed')
+  })
+
   it('excludes missing capability, closed workshops and impossible deadlines', () => {
     const noCap = matchRequest(request, [shop({ capabilities: [] })], today)
     expect(noCap[0].exclusion_reasons).toContain('No production capability for bags')
