@@ -4,7 +4,7 @@ Nothing in this document has been executed against Vercel. Deployment and mergin
 
 ## Hosted Supabase (project `pnppdridnghzakkmebzw`)
 Already applied from this branch:
-- Migrations `20261209000100` … `20261209000600` (`supabase migration list --remote` shows local = remote).
+- Migrations `20261209000100` … `20261209000730` (`supabase migration list --remote` shows local = remote).
 - Edge Functions `extract-requirements` and `match-request` (`supabase functions deploy --remote --yes --use-api`).
 - Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL` (`supabase secrets set --remote --yes --env-file supabase/functions/.env`).
 - Auth: email confirmation **on**; site URL `http://localhost:5173`; redirect allow-list includes `localhost:5173` and the Devin preview URL `https://skillworks-hosted-supabase--700fr1b1.preview.devinapps.com/**`.
