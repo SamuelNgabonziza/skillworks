@@ -30,7 +30,11 @@ Deno.serve(async (req) => {
   if (logError || !attempt) return json({ error: UNAVAILABLE }, 503)
   const since = new Date(Date.now() - 3_600_000).toISOString()
   const { count } = await auth.admin.from('ai_requests_log').select('id', { count: 'exact', head: true }).eq('user_id', auth.userId).gte('created_at', since)
-  if ((count ?? 0) > HOURLY_LIMIT) return json({ error: 'AI request limit reached. Please try later or enter details manually.' }, 429)
+  if ((count ?? 0) > HOURLY_LIMIT) {
+    // A denied attempt never reaches Gemini, so it must not occupy quota.
+    await auth.admin.from('ai_requests_log').delete().eq('id', attempt.id)
+    return json({ error: 'AI request limit reached. Please try later or enter details manually.' }, 429)
+  }
 
   const apiKey = Deno.env.get('GEMINI_API_KEY')
   if (!apiKey) return json({ error: UNAVAILABLE }, 503)
