@@ -1,11 +1,20 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { AuthProvider, useAuth } from './services/auth.tsx'
 import { AppShell } from './components/AppShell.tsx'
 import { Alert, Spinner } from './components/ui.tsx'
 import { Landing } from './pages/Landing.tsx'
 import { RegisterPage, SignInPage } from './pages/AuthPages.tsx'
-import { Dashboard, NotYetAvailable } from './pages/Dashboard.tsx'
+import { Dashboard } from './pages/Dashboard.tsx'
+
+const NewRequest = lazy(() => import('./pages/customer/NewRequest.tsx'))
+const RequestsList = lazy(() => import('./pages/customer/RequestsList.tsx'))
+const RequestDetail = lazy(() => import('./pages/customer/RequestDetail.tsx'))
+const WorkshopPage = lazy(() => import('./pages/artisan/Workshop.tsx'))
+const Incoming = lazy(() => import('./pages/artisan/Incoming.tsx'))
+const IncomingDetail = lazy(() => import('./pages/artisan/IncomingDetail.tsx'))
+const OrdersList = lazy(() => import('./pages/orders/OrdersList.tsx'))
+const OrderDetail = lazy(() => import('./pages/orders/OrderDetail.tsx'))
 import type { UserRole } from './types/app.ts'
 
 function RequireAuth({ children, role }: { children: ReactNode; role?: UserRole }) {
@@ -20,7 +29,7 @@ function RequireAuth({ children, role }: { children: ReactNode; role?: UserRole 
     )
   if (role && profile.role !== role)
     return <Alert kind="error" title="Not available">This page is only available to {role} accounts.</Alert>
-  return <>{children}</>
+  return <Suspense fallback={<Spinner />}>{children}</Suspense>
 }
 
 export default function App() {
@@ -40,11 +49,14 @@ export default function App() {
             }
           >
             <Route index element={<Dashboard />} />
-            <Route path="requests/new" element={<RequireAuth role="customer"><NotYetAvailable title="New request" /></RequireAuth>} />
-            <Route path="requests" element={<RequireAuth role="customer"><NotYetAvailable title="My requests" /></RequireAuth>} />
-            <Route path="workshop" element={<RequireAuth role="artisan"><NotYetAvailable title="Workshop & materials" /></RequireAuth>} />
-            <Route path="incoming" element={<RequireAuth role="artisan"><NotYetAvailable title="Incoming requests" /></RequireAuth>} />
-            <Route path="orders" element={<NotYetAvailable title="Orders" />} />
+            <Route path="requests/new" element={<RequireAuth role="customer"><NewRequest /></RequireAuth>} />
+            <Route path="requests" element={<RequireAuth role="customer"><RequestsList /></RequireAuth>} />
+            <Route path="requests/:id" element={<RequireAuth role="customer"><RequestDetail /></RequireAuth>} />
+            <Route path="workshop" element={<RequireAuth role="artisan"><WorkshopPage /></RequireAuth>} />
+            <Route path="incoming" element={<RequireAuth role="artisan"><Incoming /></RequireAuth>} />
+            <Route path="incoming/:id" element={<RequireAuth role="artisan"><IncomingDetail /></RequireAuth>} />
+            <Route path="orders" element={<RequireAuth><OrdersList /></RequireAuth>} />
+            <Route path="orders/:id" element={<RequireAuth><OrderDetail /></RequireAuth>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

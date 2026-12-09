@@ -78,7 +78,7 @@ export async function signUp(params: { email: string; password: string; fullName
   return supabase.auth.signUp({
     email: params.email,
     password: params.password,
-    options: { data: { full_name: params.fullName, role: params.role } },
+    options: { data: { full_name: params.fullName, role: params.role }, emailRedirectTo: `${window.location.origin}/signin` },
   })
 }
 

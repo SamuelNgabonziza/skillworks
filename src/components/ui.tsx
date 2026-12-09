@@ -41,7 +41,7 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return <section className={cx('rounded-xl border border-slate-200 bg-white p-5 shadow-sm', className)}>{children}</section>
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
