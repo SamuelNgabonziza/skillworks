@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:integration": "scripts/local-env.sh vitest run --config vitest.integration.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed:demo": "node scripts/seed-demo.ts",
+    "smoke:hosted": "node scripts/smoke-hosted.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
