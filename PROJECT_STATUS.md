@@ -1,31 +1,50 @@
 # SkillWorks — Project Status
 
-Branch: `feat/skillworks-mvp`. Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
+Branch: `feat/skillworks-mvp` · PR: [#1](https://github.com/SamuelNgabonziza/skillworks/pull/1) (not merged; Vercel not deployed — both await owner approval).
+Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
 
-## Implementation plan
+## Milestones
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| A. Foundation | Vite/React/TS/Tailwind app, design system, schema + RLS + storage migrations, Supabase Auth with roles, test tooling | ✅ local (remote apply pending credentials) |
-| B. Core transaction | Workshop profile, capabilities, inventory; requests; quotations + materials; accept-quotation / order transition RPCs; order fulfilment UI | ⏳ |
-| C. AI + circular intelligence | `extract-requirements` (Gemini) and `match-request` edge functions, deterministic ranking engine, impact calculations, demo dataset | ⏳ |
-| D. Quality | Full unit/integration/E2E suite, responsive review, Vercel config, final report + PR | ⏳ |
+| A. Foundation | App scaffold, design system, schema + RLS + storage, auth with roles, test tooling | ✅ local + hosted |
+| B. Core transaction | Workshop/capabilities/inventory, requests, quotations, atomic acceptance + reservation, order lifecycle, measured usage, completion + impact; all UI | ✅ local + hosted |
+| C. AI + circular intelligence | Gemini `extract-requirements`, deterministic `match-request` engine, outcome calculations | ✅ local + hosted |
+| D. Quality + deployment readiness | E2E full transaction (desktop + mobile), code splitting, Vercel config, demo accounts, docs | ✅ (deployment itself pending approval) |
 
-## Milestone A — Foundation (2026-12-09)
-Delivered:
-- App scaffold: React 19, TypeScript, Vite 8, Tailwind v4, React Router 7, supabase-js 2, Lucide, zod.
-- Design system (`src/components/ui.tsx`), responsive shell (desktop sidebar / mobile menu, offline banner), landing page,
-  registration (customer/artisan) and sign-in, role-guarded routes.
-- Migrations: `20261209000100_foundation_schema.sql` (all 12 entities + settings + AI log, constraints, indexes),
-  `20261209000200_auth_security.sql` (sign-up profile trigger, privilege guard, helpers, RLS, grants, private storage bucket).
+## Latest verification (2026-12-09)
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run lint` | ✅ clean |
+| `npm test` (unit: matching, extraction, outcomes, formatting) | ✅ 25 passed |
+| `npm run test:integration` (RLS, privacy, privileged columns, transaction RPCs, concurrency, Edge Functions incl. live Gemini) | ✅ 25 passed |
+| `npm run test:e2e` (auth, full circular transaction, AI-failure fallback, role guard × desktop + Pixel 7) | ✅ 12 passed |
+| `npm run build` | ✅ largest chunk 258 kB (react), 219 kB (supabase), app 41 kB + lazy routes |
+| `npm run smoke:hosted` against `pnppdridnghzakkmebzw` | ✅ sign-in, live Gemini (`gemini-3.5-flash`), confirm, matching (2 eligible routes), quotation, names-only privacy |
 
-Verification (local Supabase stack via Docker):
-- ✅ `npm run typecheck`, `npm run lint`, `npm run build`.
-- ✅ Unit: 4 tests (`tests/unit`).
-- ✅ Integration: 10 tests — profile creation for both roles, admin self-assignment blocked, role change blocked,
-  sign-out/sign-in persistence, anonymous reads blocked, profile/inventory/request isolation, workshop ownership.
-- ✅ E2E (Playwright, desktop + Pixel 7): landing, register → refresh → sign out → sign in for both roles (6 tests).
+## Delivered
+- **Migrations** (`supabase/migrations`, all applied locally and to the hosted project):
+  `…0100` schema · `…0200` auth/RLS/storage · `…0300` review hardening · `…0400` names-only profile privacy ·
+  `…0500` transaction RPCs (`confirm_request`, `submit_quotation`, `accept_quotation` with row lock + atomic reservation,
+  order transitions, `record_material_usage`, `confirm_order_completion` → `impact_records`) ·
+  `…0600` explicit `service_role` grants (hosted projects no longer grant them by default; Edge Functions needed them).
+- **Edge Functions**: `extract-requirements` (Gemini, server-only key, Zod-validated output, untrusted-input prompt,
+  rate limit 20/h, manual fallback) and `match-request` (hard constraints + 0.35/0.35/0.20/0.10 ranking, explicit neutral
+  scores for missing data, persisted explanations and exclusions).
+- **UI**: customer request creation (private photo, AI or manual), requirement confirmation, preliminary matches,
+  quotation comparison/recommendation/acceptance; artisan workshop, capabilities, inventory, incoming matches, quotations;
+  shared order page with lifecycle, measured usage, completion and impact panel; dashboards with per-unit totals.
+- **Demo**: `npm run seed:demo` created confirmed hosted accounts `demo.customer@skillworks.example` and
+  `demo.artisan@skillworks.example` plus “Nakawa Circular Stitch (demo)” (3 kg recovered + 20 kg new canvas). Passwords
+  were generated randomly and shared privately with the owner; they are not in the repository.
+- **Deployment prep**: `vercel.json`, `docs/DEPLOYMENT.md`, `docs/DEMO_SCRIPT.md`.
 
-Blockers / pending:
-- Remote Supabase project `pnppdridnghzakkmebzw` not yet linked: awaiting session secrets
-  `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `GEMINI_API_KEY`.
-- Bundle-size warning (>500 kB) — route-level code splitting planned in Milestone D.
+## Decisions
+- Email confirmation stays on; demo accounts are pre-confirmed by the service role.
+- Counterparties see names only (`get_display_names`); phone numbers are owner/admin only.
+- Gemini model `gemini-3.5-flash` (`gemini-2.5-flash` is unavailable to new API users); configurable via `GEMINI_MODEL`.
+- Impact is computed only at completion from measured usage; no baseline → no reduction claimed; no carbon claims.
+
+## Pending / needs approval
+- Vercel deployment, then add its URL to Supabase Auth site URL/redirects (steps in `docs/DEPLOYMENT.md`).
+- Merge of PR #1 into `main`.
+- Not tested: real confirmation-email delivery; completing an order on the hosted project (verified locally).

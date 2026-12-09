@@ -9,7 +9,7 @@ React + TypeScript + Vite · Tailwind CSS · Supabase (Postgres, Auth, Storage, 
 Vitest · Playwright · Lucide · Vercel.
 
 ## Quick start (local)
-Requirements: Node 20+, Docker, [Supabase CLI](https://supabase.com/docs/guides/cli).
+Requirements: Node 22.12+, Docker, [Supabase CLI](https://supabase.com/docs/guides/cli).
 ```bash
 npm ci
 supabase start            # local Postgres/Auth/Storage
@@ -20,11 +20,15 @@ npm run dev
 
 ## Scripts
 `npm run typecheck` · `npm run lint` · `npm test` (unit) · `npm run test:integration` (RLS/RPC against local stack) ·
-`npm run test:e2e` (Playwright desktop + mobile) · `npm run build`.
+`npm run test:e2e` (Playwright desktop + mobile, full transaction) · `npm run build` ·
+`npm run seed:demo` / `npm run smoke:hosted` (demo accounts and pre-demo check, see [Deployment](docs/DEPLOYMENT.md)).
+
+Edge Functions locally: put `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in `supabase/functions/.env`
+(git-ignored), then `supabase functions serve`.
 
 ## Documentation
 - [Product spec](docs/PRODUCT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [UI guidelines](docs/UI_GUIDELINES.md)
-- [Master instructions](docs/DEVIN_INSTRUCTIONS.md) · [Acceptance tests](docs/ACCEPTANCE_TESTS.md) · [Demo script](docs/DEMO_SCRIPT.md)
+- [Master instructions](docs/DEVIN_INSTRUCTIONS.md) · [Acceptance tests](docs/ACCEPTANCE_TESTS.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Deployment](docs/DEPLOYMENT.md)
 - [Project status](PROJECT_STATUS.md) · [Agent rules](AGENTS.md)
 
 Security: only the Supabase URL and anon key are exposed to the browser. Gemini and service-role keys are Edge
