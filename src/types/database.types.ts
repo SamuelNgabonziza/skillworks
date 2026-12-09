@@ -375,6 +375,11 @@ isOneToOne: true
 "current_role_is":
 { Args: { "p_role": Database["public"]['Enums']["user_role"] }; Returns: boolean
                            },
+"get_display_names":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "full_name": string,"id": string
+            }[]
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
