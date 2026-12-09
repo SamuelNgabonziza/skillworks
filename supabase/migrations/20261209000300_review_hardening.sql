@@ -14,3 +14,10 @@ begin
   return new;
 end $$;
 revoke all on function public.guard_request_edit() from public, anon, authenticated;
+
+-- quantity_reserved changes only through reservation RPCs; is_demo only via service role.
+revoke insert, update on public.materials from authenticated;
+grant insert (workshop_id, name, material_type, condition, unit, quantity_available, quality_grade, colour,
+  suitable_for, provenance, notes) on public.materials to authenticated;
+grant update (name, material_type, condition, unit, quantity_available, quality_grade, colour,
+  suitable_for, provenance, notes) on public.materials to authenticated;
