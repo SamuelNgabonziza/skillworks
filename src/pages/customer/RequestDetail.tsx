@@ -71,6 +71,10 @@ export default function RequestDetail() {
 
   // Saving an open request discards its matches on the server, so matching runs again.
   const saveOnly = () => run('save', async () => {
+    if (request.status === 'open') {
+      const problems = requirementProblems(form)
+      if (problems.length) throw new Error(problems.join('. '))
+    }
     await save()
     if (request.status === 'open') await invokeFunction('match-request', { request_id: id })
     await reload()
