@@ -27,3 +27,14 @@ grant insert (owner_id, name, description, location_district, location_detail, o
   is_accepting_orders) on public.workshops to authenticated;
 grant update (name, description, location_district, location_detail, offers_delivery,
   is_accepting_orders) on public.workshops to authenticated;
+
+-- AI evidence (ai_status, ai_model, ai_extraction) is written only by the server-side extraction function.
+revoke insert, update on public.requests from authenticated;
+grant insert (customer_id, request_type, title, raw_description, product_category, product, quantity, dimensions,
+  colour, intended_use, required_materials, material_preference, budget_ugx, budget_is_mandatory, deadline,
+  special_requirements, missing_information, image_observations, reference_image_path, location_district)
+  on public.requests to authenticated;
+grant update (request_type, title, raw_description, product_category, product, quantity, dimensions, colour,
+  intended_use, required_materials, material_preference, budget_ugx, budget_is_mandatory, deadline,
+  special_requirements, missing_information, image_observations, reference_image_path, location_district)
+  on public.requests to authenticated;
