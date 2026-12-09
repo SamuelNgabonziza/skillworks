@@ -80,6 +80,28 @@ describe('order cancellation and repairs', () => {
   })
 })
 
+describe('repairs that reserved stock', () => {
+  it('still require measured usage before they are ready', async () => {
+    const shop = await bagWorkshop()
+    await shop.artisan.client.from('workshop_capabilities').insert({
+      workshop_id: shop.workshop.id, product_category: 'bags', service: 'repair', weekly_capacity_units: 20, min_lead_time_days: 1,
+    })
+    const { customer, request } = await openBagRequest({ request_type: 'repair', quantity: 1 })
+    await admin.from('request_matches').insert({ request_id: request.id, workshop_id: shop.workshop.id, route: 'repair', eligible: true, score: 0.9, engine_version: 'test' })
+    const quote = await shop.artisan.client.rpc('submit_quotation', quotationArgs(request.id, {
+      p_route: 'repair', p_total_price_ugx: 20000, p_baseline_new_material_qty: null, p_baseline_unit: null, p_method: 'Patch with recovered canvas.',
+      p_materials: [{ material_id: shop.recovered.id, quantity: 0.5 }],
+    }))
+    expect(quote.error).toBeNull()
+    const id = (await customer.client.rpc('accept_quotation', { p_quotation_id: quote.data!.id })).data!.id
+    await shop.artisan.client.rpc('respond_to_order', { p_order_id: id, p_accept: true })
+    await shop.artisan.client.rpc('start_order', { p_order_id: id })
+    expect((await shop.artisan.client.rpc('mark_order_ready', { p_order_id: id })).error?.message).toMatch(/Record the materials/)
+    expect((await shop.artisan.client.rpc('record_material_usage', { p_order_id: id, p_items: [{ material_id: shop.recovered.id, quantity_used: 0.5 }] })).error).toBeNull()
+    expect((await shop.artisan.client.rpc('mark_order_ready', { p_order_id: id })).error).toBeNull()
+  })
+})
+
 describe('request edits', () => {
   it('discards preliminary matches when an open request changes, so stale workshops cannot quote', async () => {
     const shop = await bagWorkshop()

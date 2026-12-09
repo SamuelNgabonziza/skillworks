@@ -61,7 +61,8 @@ export default function OrderDetail() {
     }
   }
   const noteArg = note.trim() || undefined
-  const usageMissing = q.route !== 'repair' && data.usage.length === 0
+  const materialFreeRepair = q.route === 'repair' && !snapshot.materials.some((m) => m.material_id)
+  const usageMissing = !materialFreeRepair && data.usage.length === 0
 
   const artisanActions = isArtisan && (
     <>
@@ -109,7 +110,7 @@ export default function OrderDetail() {
         {hasActions && (
           <Card>
             <h2 className="mb-3 text-lg font-semibold text-ink">Next step</h2>
-            <p className="mb-3 text-sm text-slate-600">{nextStepText(order, isArtisan, data.usage.length > 0, q.route === 'repair')}</p>
+            <p className="mb-3 text-sm text-slate-600">{nextStepText(order, isArtisan, data.usage.length > 0, materialFreeRepair)}</p>
             {order.status !== 'ready_for_confirmation' && (
               <div className="mb-3 max-w-md"><Field label="Note (optional)" htmlFor="order-note"><Input id="order-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
             )}
