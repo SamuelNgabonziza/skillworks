@@ -4,7 +4,7 @@ Nothing in this document has been executed against Vercel. Deployment and mergin
 
 ## Hosted Supabase (project `pnppdridnghzakkmebzw`)
 Already applied from this branch:
-- Migrations `20261209000100` … `20261209000730` (`supabase migration list --remote` shows local = remote).
+- Migrations `20261209000100` … `20261209000750` (`supabase migration list --remote` shows local = remote).
 - Edge Functions `extract-requirements` and `match-request` (`supabase functions deploy --remote --yes --use-api`).
 - Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL` (`supabase secrets set --remote --yes --env-file supabase/functions/.env`).
 - Auth: email confirmation **on**; site URL `http://localhost:5173`; redirect allow-list includes `localhost:5173` and the Devin preview URL `https://skillworks-hosted-supabase--700fr1b1.preview.devinapps.com/**`.
@@ -45,6 +45,7 @@ export SUPABASE_SERVICE_ROLE_KEY=...    # service-role key (Supabase dashboard �
 export DEMO_CUSTOMER_PASSWORD=... DEMO_ARTISAN_PASSWORD=...
 npm run seed:demo      # creates/refreshes confirmed accounts and restores demo inventory (if no live orders)
 npm run smoke:hosted   # sign-in, live Gemini extraction, matching, quotation, privacy; cleans up after itself
+npm run verify:live    # one complete transaction to completion with temporary accounts; checks outcomes, then cleans up
 ```
 Demo accounts: `demo.customer@skillworks.example` (customer) and `demo.artisan@skillworks.example` (artisan,
 workshop “Nakawa Circular Stitch (demo)” with 3 kg recovered and 20 kg new cotton canvas). All demo rows are flagged
