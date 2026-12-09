@@ -55,7 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       refreshProfile: () => loadProfile(session),
       signOut: async () => {
-        await supabase.auth.signOut()
+        const { error } = await supabase.auth.signOut()
+        // Global revocation can fail (e.g. offline) and keep the session; always clear this device.
+        if (error) await supabase.auth.signOut({ scope: 'local' })
         setProfile(null)
       },
     }),
