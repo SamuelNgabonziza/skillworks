@@ -41,8 +41,9 @@ Owner-side next steps (no change to the production address):
    if only `skillworksfortisa` fails, the carrier holds a stale cached answer.
 2. Toggle airplane mode for 10 seconds to clear the phone's own DNS cache and retry.
 3. Connect the PC to the phone's mobile hotspot, then run `nslookup skillworksfortisa.vercel.app` and
-   `nslookup skillworksfortisa.vercel.app 8.8.8.8`. Then run Vercel's debug script there
-   (`Invoke-RestMethod -Uri https://raw.githubusercontent.com/vercel-support/vercel-connect-debug/main/vercel-debug.ps1 | Invoke-Expression | tee vercel-debug.txt`).
+   `nslookup skillworksfortisa.vercel.app 8.8.8.8`. Then download Vercel's debug script
+   (`https://github.com/vercel-support/vercel-connect-debug`, file `vercel-debug.ps1`), read it, and run it from
+   PowerShell: `.\vercel-debug.ps1 | tee vercel-debug.txt`.
 4. Send `vercel-debug.txt`, the carrier name, the time (EAT) and the site URL to Vercel Support
    (vercel.com/help). Report the `nslookup` output to the carrier's support as a DNS fault.
 5. If the carrier filters `vercel.app` or does not fix its resolver, the Vercel-side remedy is a custom domain added to
