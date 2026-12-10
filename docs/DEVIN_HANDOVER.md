@@ -67,7 +67,7 @@ Existing business screens were preserved rather than rewritten: provider incomin
 capability and inventory constraints, service-provider order actions, customer order history, impact panels, landing
 page, auth, SEO and public static files. They still need a focused visual/accessibility/browser review on desktop and
 mobile. On 2026-12-11 the authenticated bag journey passed on desktop and Pixel 7, and the furniture journey on desktop.
-Furniture stays disabled in production until its migrations and functions are applied with owner approval.
+The furniture backend is live; the frontend flag is enabled by the owner in Vercel.
 
 ## Gemini and migrations
 
@@ -113,5 +113,12 @@ How to rerun:
 - `npx playwright test` runs desktop + mobile on port 5174 and furniture (flag on) on port 5175.
 - `E2E_LIVE_GEMINI=1 npx playwright test --project=desktop -g "live Gemini"` calls the real Gemini API locally.
 
-Awaiting one owner approval (see `docs/DEPLOYMENT.md`): merge to `main`; hosted furniture migrations + function
-deployment; furniture flag; duplicate Vercel project cleanup. Real confirmation-email delivery is untested.
+Production release (2026-12-11, owner-approved):
+- **Backend:** a backup was taken, then both furniture migrations were applied and both Edge Functions deployed.
+  `verify:live` and the furniture desktop/mobile browser tests passed against the hosted backend (see
+  `PROJECT_STATUS.md`).
+- **Live furniture browser runs:** set `E2E_LIVE_SUPABASE_URL`, `E2E_LIVE_SERVICE_ROLE_KEY` and `E2E_LIVE_USERS_FILE`.
+  Tests then create confirmed accounts through the Auth admin API, because hosted email confirmation stays on.
+  Afterwards, remove them with `node scripts/cleanup-live-e2e.ts`.
+- **Owner steps:** enable `VITE_FURNITURE_FEATURE_ENABLED=true` in Vercel Production and redeploy; disconnect the
+  duplicate Vercel project. Real confirmation-email delivery is untested.

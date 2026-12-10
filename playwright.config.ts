@@ -16,6 +16,7 @@ export default defineConfig({
     { name: 'mobile', testIgnore: /furniture\.spec/, use: { ...devices['Pixel 7'] } },
     // Furniture is behind VITE_FURNITURE_FEATURE_ENABLED, so it runs against a second dev server with the flag on.
     { name: 'furniture', testMatch: /furniture\.spec/, use: { ...devices['Desktop Chrome'], baseURL: process.env.E2E_FURNITURE_BASE_URL ?? 'http://localhost:5175' } },
+    { name: 'furniture-mobile', testMatch: /furniture\.spec/, use: { ...devices['Pixel 7'], baseURL: process.env.E2E_FURNITURE_BASE_URL ?? 'http://localhost:5175' } },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

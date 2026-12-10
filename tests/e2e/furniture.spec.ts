@@ -56,6 +56,8 @@ test('furniture: reclaimed timber dining table from request to verified impact',
   await customer.getByRole('button', { name: 'Continue with manual entry' }).click()
   await expect(customer).toHaveURL(/\/app\/requests\/[0-9a-f-]{36}$/)
   const requestId = customer.url().split('/').pop()!
+  // Let the request load settle so a late response cannot reset fields typed into the form.
+  await customer.waitForLoadState('networkidle')
 
   await expect(customer.locator('#rq-category')).toHaveValue('furniture')
   await customer.locator('#rq-product').fill('Dining table')

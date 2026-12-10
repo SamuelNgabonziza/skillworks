@@ -84,41 +84,42 @@ Do not use `supabase db reset` to apply migrations; it resets local database dat
 npx supabase migration list --project-ref pnppdridnghzakkmebzw
 ```
 
-## Furniture migrations (verified locally; not applied to hosted)
+## Furniture release (hosted backend applied 2026-12-11)
 
-- `20261210000200_furniture_support.sql`: furniture category, item-availability confirmation for furniture repairs,
-  workshop furniture skills/dimension limits, provider-confirmed structural suitability for recovered wood, and
-  type/unit-aware impact breakdowns without unit conversion. Fixed on 2026-12-11: it previously failed on a clean
-  database, and its repair confirmation now applies only to furniture so bag/textile repairs keep working.
-- `20261211000100_furniture_structural_quotes.sql`: rejects quotations that offer non-structural recovered wood for
-  furniture, matching the engine's rule.
+`20261210000200_furniture_support.sql` and `20261211000100_furniture_structural_quotes.sql` are applied to the
+hosted project, and `extract-requirements` v7 / `match-request` v5 are deployed. A full backup was taken first and
+kept outside the repository.
 
-Both pass `supabase db reset`, 41 integration tests and the furniture browser test locally. They are safe to apply
-while furniture stays hidden. After explicit owner approval, apply schema first, then functions, then the flag:
+### Owner: enable furniture in Vercel (after `main` is deployed)
+1. Vercel dashboard → project **skillworksfortisa** → **Settings** → **Environment Variables**.
+2. Edit `VITE_FURNITURE_FEATURE_ENABLED`, or add it if missing. Set the value to `true`, tick only **Production**,
+   then **Save**.
+3. **Deployments** → the latest Production deployment (from `main`) → **⋯** → **Redeploy**. Leave
+   "Use existing Build Cache" unticked, because `VITE_` values are compiled into the bundle.
+4. When it shows **Ready**, open `https://skillworksfortisa.vercel.app/app` and check that **Furniture** is selectable
+   under New request.
+5. To turn furniture off again: set the value to `false` and redeploy the same way.
 
-```bash
-npx supabase db push --dry-run --project-ref pnppdridnghzakkmebzw
-# Confirm the dry run lists only 20261210000200 and 20261211000100.
-npx supabase db push --project-ref pnppdridnghzakkmebzw
-npx supabase functions deploy extract-requirements --project-ref pnppdridnghzakkmebzw
-npx supabase functions deploy match-request --project-ref pnppdridnghzakkmebzw
-# Only then, in Vercel Production: VITE_FURNITURE_FEATURE_ENABLED=true and redeploy.
-```
-
-No Gemini secret change is needed.
+### Rollback
+- **Frontend:** Vercel → Deployments → previous Production deployment → **⋯** → **Promote to Production**
+  (instant rollback). Alternatively, set the furniture flag to `false` and redeploy.
+- **Edge Functions:** redeploy the previous versions (`extract-requirements` v6, `match-request` v4). Their
+  downloaded sources were kept outside the repository with the backup.
+- **Database:** the migrations are additive. The `furniture` enum value and new columns are ignored by the earlier
+  frontend and functions. If needed, restore the earlier definitions of `confirm_request` and
+  `confirm_order_completion` from their previous migrations, or restore data from the pre-release backup.
 
 ## Hosted Supabase (project `pnppdridnghzakkmebzw`)
 Already applied from this branch:
-- Migrations `20261209000100` … `20261209000750` and `20261210000100` (the owner reports local/remote histories match).
-- Edge Functions `extract-requirements` and `match-request` (`supabase functions deploy --remote --yes --use-api`).
+- Migrations `20261209000100` … `20261211000100` (local/remote histories match, verified 2026-12-11).
+- Edge Functions `extract-requirements` v7 and `match-request` v5 (`supabase functions deploy --remote --yes --use-api`).
 - Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` are configured.
 - Auth: email confirmation **on**; site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes the production origin, `localhost:5173` and an old Devin preview URL.
 - Confirmed demo accounts and the demo workshop (`npm run seed:demo`, see below).
 
 ### Gemini extraction retries and fallback
 
-Deployed: `extract-requirements` v6 on the hosted project already contains this retry/fallback code (compared on
-2026-12-11). No redeployment is needed for retries.
+Deployed: `extract-requirements` v7 (2026-12-11) contains this retry/fallback code and furniture-aware extraction.
 
 The function retries Gemini HTTP 503 responses twice (three attempts per model total) with exponential backoff and jitter. If the primary still returns 503, it tries the configured fallback, also with at most three attempts. Other HTTP statuses are not retried or routed to the fallback. The customer receives a safe manual-entry message; provider error details remain in Edge Function logs.
 

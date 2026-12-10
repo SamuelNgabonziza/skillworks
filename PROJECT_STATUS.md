@@ -15,6 +15,21 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
 | G. Final engineering verification | Local DB + furniture verification, defect fixes, bag + furniture browser E2E, Gemini/Vercel review | ✅ local; hosted changes await owner approval |
 
+## Production release — backend (2026-12-11, owner-approved)
+1. **Backup:** full roles/schema/data dump of `pnppdridnghzakkmebzw` taken before any change and kept outside the
+   repository. Row counts in the dump match the live tables. It restores into a local database, where both furniture
+   migrations then applied cleanly to the copy of production data.
+2. **Migrations:** `20261210000200_furniture_support.sql` and `20261211000100_furniture_structural_quotes.sql`
+   applied. Local and remote histories match through `20261211000100`. Existing data was preserved (2 users, 1 request,
+   1 order, 1 impact record, 2 materials); the existing bag request and impact record were backfilled with category
+   and material breakdown.
+3. **Edge Functions:** `extract-requirements` v7 and `match-request` v5 deployed (JWT verification on). Gemini secrets
+   unchanged.
+4. **Live verification:**
+   - `npm run verify:live` (bag transaction, temporary accounts): all 19 steps passed and were cleaned up.
+   - The furniture browser test ran against the hosted backend with a production build and the flag on, on desktop
+     and Pixel 7. Both passed, and the temporary accounts were removed (`scripts/cleanup-live-e2e.ts`).
+
 ## Final engineering verification — Devin (2026-12-11)
 All checks ran against an isolated local Supabase stack (`supabase db reset` with every migration, including
 `20261210000200` and the new `20261211000100`). No hosted database, Edge Function, Vercel or Auth setting was changed.
@@ -24,7 +39,7 @@ All checks ran against an isolated local Supabase stack (`supabase db reset` wit
 | `npm test` (unit) | ✅ 54 passed |
 | `npm run test:integration` (RLS, privacy, transaction RPCs, concurrency, reserved-usage cap, mixed units, repairs, expiry, furniture, live Gemini via local Edge Function) | ✅ 41 passed |
 | `npm run test:e2e` bag transaction, auth, AI-failure fallback, role guard × desktop + Pixel 7 | ✅ 12 passed |
-| Furniture E2E (`--project=furniture`, flag on, desktop) | ✅ 1 passed |
+| Furniture E2E (`--project=furniture` desktop + `--project=furniture-mobile` Pixel 7, flag on) | ✅ 2 passed |
 | Live Gemini browser E2E (`E2E_LIVE_GEMINI=1`, desktop) | ✅ 1 passed |
 | `npm run typecheck`, `npm run lint` | ✅ clean |
 | `npm run build` (`VITE_FURNITURE_FEATURE_ENABLED=false`, `PUBLIC_SITE_URL=https://skillworksfortisa.vercel.app`) | ✅ canonical, robots and sitemap generated |
@@ -256,19 +271,20 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
 - Impact is computed only at completion from measured usage; no baseline → no reduction claimed; no carbon claims.
 - Customer-confirmed material records are not independently audited; demonstration figures remain illustrative.
 
-## Pending / needs approval
-One consolidated owner approval is requested for:
-- Merging the consolidated PR into `main` (Vercel then auto-deploys with furniture still disabled).
-- Applying `20261210000200` and `20261211000100` to hosted Supabase, then deploying `extract-requirements` and
-  `match-request` (see `docs/DEPLOYMENT.md`).
-- Enabling furniture in production (`VITE_FURNITURE_FEATURE_ENABLED=true`) only after the two steps above.
-- Owner-side Vercel cleanup of the duplicate `skillworks-xi` project (instructions in `docs/DEPLOYMENT.md`).
-Not tested: real confirmation-email delivery.
+## Pending
+- Merge PR #3 into `main` (approved), then verify the Vercel production deployment.
+- Owner: set `VITE_FURNITURE_FEATURE_ENABLED=true` in Vercel Production and redeploy (`docs/DEPLOYMENT.md`).
+- Owner: disconnect Git from the duplicate `skillworks-xi` project after verifying production.
+- Not tested: real confirmation-email delivery.
 
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
+- Real confirmation-email delivery is untested; demo accounts are pre-confirmed.
+- Some Android users on carrier DNS get `DNS_PROBE_FINISHED_NXDOMAIN`; the carrier resolver is at fault
+  (`docs/DEPLOYMENT.md`).
 - Historical scalar impact columns remain for backward compatibility; JSON unit totals and type/unit material breakdowns
-  are authoritative after their migrations are applied.
+  are authoritative.
+- Material records are provider-entered and customer-confirmed, not independently audited.
 
 ## Deployment readiness
 Ready for owner approval. `https://skillworksfortisa.vercel.app` returns HTTP 200 over HTTPS from Google, Cloudflare and
