@@ -120,5 +120,6 @@ Production release (2026-12-11, owner-approved):
 - **Live furniture browser runs:** set `E2E_LIVE_SUPABASE_URL`, `E2E_LIVE_SERVICE_ROLE_KEY` and `E2E_LIVE_USERS_FILE`.
   Tests then create confirmed accounts through the Auth admin API, because hosted email confirmation stays on.
   Afterwards, remove them with `node scripts/cleanup-live-e2e.ts`.
+- **Frontend:** PR #3 merged to `main` and live on skillworksfortisa (verified with live browser tests).
 - **Owner steps:** enable `VITE_FURNITURE_FEATURE_ENABLED=true` in Vercel Production and redeploy; disconnect the
   duplicate Vercel project. Real confirmation-email delivery is untested.

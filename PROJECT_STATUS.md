@@ -271,11 +271,22 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
 - Impact is computed only at completion from measured usage; no baseline → no reduction claimed; no carbon claims.
 - Customer-confirmed material records are not independently audited; demonstration figures remain illustrative.
 
-## Pending
-- Merge PR #3 into `main` (approved), then verify the Vercel production deployment.
-- Owner: set `VITE_FURNITURE_FEATURE_ENABLED=true` in Vercel Production and redeploy (`docs/DEPLOYMENT.md`).
-- Owner: disconnect Git from the duplicate `skillworks-xi` project after verifying production.
-- Not tested: real confirmation-email delivery.
+## Production release — frontend (2026-12-11)
+- PR #3 was merged into `main` (merge commit `f316036`). Vercel deployed the new production bundle to
+  `https://skillworksfortisa.vercel.app/`, connected to the hosted Supabase project.
+- These all return HTTP 200: `/`, `/signin`, `/register`, `/app`, `robots.txt`, `sitemap.xml` and the Google
+  verification file. The canonical link is unchanged.
+- Browser tests against the production site with temporary confirmed accounts (desktop + Pixel 7) pass 12 of 16:
+  - Passed (8 per device): landing, full bag transaction to verified impact, AI-failure fallback, role guard, and
+    real Gemini extraction followed by confirmation.
+  - Not runnable against production (4): the self-registration tests use `@example.test` addresses, which hosted Auth
+    rejects as invalid; email confirmation stays on. They pass locally.
+- Temporary accounts were removed; production again holds only the 2 demo accounts and their data.
+
+## Pending (owner)
+- Set `VITE_FURNITURE_FEATURE_ENABLED=true` in Vercel Production and redeploy (`docs/DEPLOYMENT.md`). Furniture
+  stays hidden until then. Its desktop and mobile journey already passed against the hosted backend.
+- Disconnect Git from the duplicate `skillworks-xi` Vercel project after checking production (do not delete it).
 
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
