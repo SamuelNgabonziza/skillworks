@@ -105,13 +105,19 @@ export default function IncomingDetail() {
         )}
 
         {request.status === 'open' ? (
-          <QuoteForm data={data} onSubmitted={reload} />
+          <QuoteForm key={hasOpenRoute(data) ? 'open' : 'quoted'} data={data} onSubmitted={reload} />
         ) : (
           <Alert kind="info">This request is no longer open for quotations.</Alert>
         )}
       </div>
     </>
   )
+}
+
+/** Remounts the form when a withdrawn quotation frees a route, so it starts with that route selected. */
+function hasOpenRoute(data: Awaited<ReturnType<typeof load>>) {
+  const quoted = new Set(data.quotations.filter((q) => q.status === 'submitted').map((q) => q.route))
+  return data.matches.some((m) => !quoted.has(m.route))
 }
 
 function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load>>; onSubmitted: () => Promise<void> }) {
