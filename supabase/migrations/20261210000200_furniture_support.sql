@@ -139,6 +139,7 @@ with order_context as (
    group by impact_id, order_id
 ), unit_totals as (
   select impact_id,
+         order_id,
          unit,
          sum(new_qty) as new_qty,
          sum(recovered_qty) as recovered_qty,
@@ -147,7 +148,7 @@ with order_context as (
          sum(baseline_new_qty) as baseline_new_qty,
          sum(reduction_qty) as reduction_qty
     from compared
-   group by impact_id, unit
+   group by impact_id, order_id, unit
 ), unit_breakdowns as (
   select impact_id, order_id,
          jsonb_agg(jsonb_build_object(
