@@ -257,7 +257,7 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
       confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
       busy={busy !== null}
       onCancel={() => setConfirmation(null)}
-      onConfirm={() => { if (confirmation) void confirmation.action() }}
+      onConfirm={() => { if (confirmation) void confirmation.action().finally(() => setConfirmation(null)) }}
     />
     </>
   )
@@ -423,7 +423,7 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
       confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
       busy={busy !== null}
       onCancel={() => setConfirmation(null)}
-      onConfirm={() => { if (confirmation) void confirmation.action() }}
+      onConfirm={() => { if (confirmation) void confirmation.action().finally(() => setConfirmation(null)) }}
     />
     </>
   )

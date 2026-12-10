@@ -278,7 +278,7 @@ export default function RequestDetail() {
         confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
         busy={busy === 'cancel' || busy === 'confirm' || Boolean(busy?.startsWith('accept-'))}
         onCancel={() => setConfirmation(null)}
-        onConfirm={() => { if (confirmation) void confirmation.action() }}
+        onConfirm={() => { if (confirmation) void confirmation.action().finally(() => setConfirmation(null)) }}
       />
     </>
   )

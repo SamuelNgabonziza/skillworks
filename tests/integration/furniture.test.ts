@@ -38,7 +38,8 @@ async function furnitureWorkshop(limits = { max_length_cm: 200, max_width_cm: 10
 async function openFurnitureRequest(fields: Record<string, unknown>) {
   const customer = await newUser('customer')
   const req = await customer.client.from('requests').insert({
-    customer_id: customer.user.id, product_category: 'furniture', quantity: 1, deadline: inDays(40),
+    customer_id: customer.user.id, title: 'Furniture request', raw_description: 'Furniture work for an integration test.',
+    product_category: 'furniture', quantity: 1, deadline: inDays(40),
     location_district: 'Kampala', material_preference: 'prefer_recovered', ...fields,
   }).select().single()
   expect(req.error).toBeNull()

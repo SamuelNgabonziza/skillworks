@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { OrderStatus, RouteBadge, orderLabels } from '../../components/status.tsx'
 import { ImpactPanel } from '../../components/ImpactPanel.tsx'
 import type { Database } from '../../types/database.types.ts'
-import type { Material, Order, Quotation, QuotationMaterial } from '../../types/app.ts'
+import type { Material, MaterialUsage, Order, Quotation, QuotationMaterial } from '../../types/app.ts'
 import { cx } from '../../components/ui.tsx'
 import { formatDate, formatQuantity, formatUGX } from '../../utils/format.ts'
 import { findOverReservedUsage, reservedQuantitiesByMaterial } from '../../domain/materialUsage.ts'
@@ -123,7 +123,7 @@ export default function OrderDetail() {
         {actionError && <Alert kind="error">{actionError}</Alert>}
         <Stepper status={order.status} />
 
-        {isArtisan && order.status === 'in_progress' && <UsageForm orderId={id} snapshot={snapshot} materials={data.materials} onSaved={reload} />}
+        {isArtisan && order.status === 'in_progress' && <UsageForm orderId={id} snapshot={snapshot} materials={data.materials} usage={data.usage} onSaved={reload} />}
 
         {hasActions && (
           <Card>
@@ -194,7 +194,7 @@ export default function OrderDetail() {
         confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
         busy={busy !== null}
         onCancel={() => setConfirmation(null)}
-        onConfirm={() => { if (confirmation) void confirmation.action() }}
+        onConfirm={() => { if (confirmation) void confirmation.action().finally(() => setConfirmation(null)) }}
       />
     </>
   )
@@ -234,9 +234,12 @@ function Stepper({ status }: { status: Enums['order_status'] }) {
 
 type UsageLine = { key: number; material_id: string; material_type: string; condition: Enums['material_condition']; unit: Enums['material_unit']; quantity: string }
 
-function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string; snapshot: Snapshot; materials: Material[]; onSaved: () => Promise<void> }) {
+function UsageForm({ orderId, snapshot, materials, usage, onSaved }: { orderId: string; snapshot: Snapshot; materials: Material[]; usage: MaterialUsage[]; onSaved: () => Promise<void> }) {
+  // Start from the saved record when one exists, otherwise from the quoted (reserved) quantities.
+  const recorded = usage.map((u) => ({ material_id: u.material_id ?? '', material_type: u.material_type, condition: u.condition, unit: u.unit, quantity: String(Number(u.quantity_used)) }))
   const [lines, setLines] = useState<UsageLine[]>(() =>
-    snapshot.materials.map((m, i) => ({ key: i, material_id: m.material_id ?? '', material_type: m.material_type, condition: m.condition, unit: m.unit, quantity: String(Number(m.quantity)) })),
+    (recorded.length > 0 ? recorded : snapshot.materials.map((m) => ({ material_id: m.material_id ?? '', material_type: m.material_type, condition: m.condition, unit: m.unit, quantity: String(Number(m.quantity)) })))
+      .map((line, i) => ({ key: i, ...line })),
   )
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -254,10 +257,10 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
     return Math.max(0, total - otherUsage)
   }
   const update = (key: number, patch: Partial<UsageLine>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)))
-  const unchanged = lines.length === snapshot.materials.length && lines.every((line) => {
-    const original = snapshot.materials[line.key]
+  const unchanged = recorded.length > 0 && lines.length === recorded.length && lines.every((line) => {
+    const original = recorded[line.key]
     return original !== undefined
-      && line.material_id === (original.material_id ?? '')
+      && line.material_id === original.material_id
       && line.material_type === original.material_type
       && line.condition === original.condition
       && line.unit === original.unit

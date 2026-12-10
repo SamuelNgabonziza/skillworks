@@ -255,7 +255,7 @@ function CustomerImpact({ summary, demoSummary }: { summary: ReturnType<typeof s
         : `${formatPercent(unit.reduction_pct)} less new (${unit.unit})`)
     .join(' · ')
   return (
-    <Card className="overflow-hidden border-sage bg-gradient-to-r from-sage/60 to-white p-4 sm:p-5">
+    <Card className="overflow-hidden border-sage bg-gradient-to-r from-sage/60 to-white p-4 sm:p-5" data-testid="customer-impact">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink"><Recycle className="h-5 w-5 text-forest" aria-hidden /> Your recorded impact</h2>
@@ -275,7 +275,7 @@ function CustomerImpact({ summary, demoSummary }: { summary: ReturnType<typeof s
           </div>
           {summary.units.length > 0 && (
             <p className="mt-2 text-xs text-slate-600">
-              {summary.units.map((unit) => `${formatQuantity(unit.recovered_qty, unit.unit)} recovered ${unit.unit}`).join(' · ')}
+              {summary.units.map((unit) => `${formatQuantity(unit.recovered_qty, unit.unit)} recovered`).join(' · ')}
               {' '}· quantities remain separated by unit. Customer confirmation does not independently audit records.
             </p>
           )}
