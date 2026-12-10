@@ -1,0 +1,221 @@
+# SkillWorks — Project Status
+
+Branch: `release/skillworks-early-public` (separate from PR #1; based on its original head) · PR: [#1](https://github.com/SamuelNgabonziza/skillworks/pull/1) (open and unchanged; release branch not merged or deployed).
+Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
+
+## Milestones
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| A. Foundation | App scaffold, design system, schema + RLS + storage, auth with roles, test tooling | ✅ local + hosted |
+| B. Core transaction | Workshop/capabilities/inventory, requests, quotations, atomic acceptance + reservation, order lifecycle, measured usage, completion + impact; all UI | ✅ local + hosted |
+| C. AI + circular intelligence | Gemini `extract-requirements`, deterministic `match-request` engine, outcome calculations | ✅ local + hosted |
+| D. Quality + deployment readiness | E2E full transaction (desktop + mobile), code splitting, Vercel config, demo accounts, docs | ✅ (deployment itself pending approval) |
+| E. Refinement 03A | Global Nunito design system, Service Provider terminology, brand mark and responsive landing page | ✅ local; deployment pending approval |
+| E.1 Refinement 03A.1 | Compact homepage, category entry points, safe furniture isolation and Vercel release preparation | ✅ release candidate; deployment pending |
+
+## Baseline verification before Refinement Phase 1 (2026-12-10)
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run lint` | ✅ clean |
+| `npm test` (unit: matching, extraction, outcomes, formatting) | ✅ 26 passed |
+| `npm run test:integration` (RLS, privacy, privileged columns, transaction RPCs, concurrency, Edge Functions incl. live Gemini, inventory guards, expired quotations, cancellation, repairs, re-matching) | ✅ 31 passed (+2 live-Gemini tests skipped in the last targeted run; passed earlier) |
+| `npm run test:e2e` (auth, full circular transaction, AI-failure fallback, role guard × desktop + Pixel 7) | ✅ 12 passed |
+| `npm run build` | ✅ largest chunk 258 kB (react), 219 kB (supabase), app 41 kB + lazy routes |
+| `npm run smoke:hosted` against `pnppdridnghzakkmebzw` | ✅ sign-in, live Gemini (`gemini-3.5-flash`), confirm, matching (2 eligible routes), quotation, names-only privacy |
+| `npm run verify:live` against `pnppdridnghzakkmebzw` (isolated temporary accounts + demo-flagged workshop, removed afterwards) | ✅ full transaction to completion: matching 2 eligible routes, UGX 240,000 vs 280,000 quotes, atomic reservation 3 kg recovered + 1 kg new, measured usage, completion → savings UGX 40,000, commission UGX 12,000, artisan proceeds UGX 228,000, 75% less new material (1 kg vs 4 kg baseline), inventory 3→0 kg recovered / 20→19 kg new |
+
+## Local connectivity verification (2026-12-10)
+- The local `.env.local` used the example Supabase URL (`your-project-ref.supabase.co`), which failed DNS resolution, and the example anon-key placeholder. This explains the reported authentication `NetworkError`.
+- Updated only the local URL to `https://pnppdridnghzakkmebzw.supabase.co`; the anon key remains a placeholder because its real value is not available here. The intended host resolved and responded to an unauthenticated Auth health request (HTTP 401); this verifies network reachability, not authentication.
+- Vite was not running at the initial browser check. After starting it, `/signin` showed “Backend not configured” and the sign-in action was disabled while the placeholder key remains.
+- Added placeholder-aware configuration detection and disabled auth submissions until both public settings are configured. Focused config tests, typecheck and lint pass. No cloud settings, database, migrations or demo records were changed.
+- To finish local sign-in, replace the anon-key placeholder in the ignored `.env.local` with the project anon/publishable key from Supabase Dashboard → project `pnppdridnghzakkmebzw` → Project Settings → API Keys. Never use a `service_role` or secret key in this frontend file; restart Vite after editing.
+
+## AI extraction failure investigation (2026-12-10)
+- The customer page calls `supabase.functions.invoke('extract-requirements', { body: { request_id } })`. Supabase JS adds the signed-in user's `Authorization: Bearer` token; the Edge Function validates it and checks request ownership. The user's report that sign-in and request creation work is consistent with this flow.
+- Current local browser config points at the intended hosted project and contains a non-placeholder anon key (value not read or printed). The local `supabase/functions/.env` is absent, but it is not used by the browser's hosted-function invocation.
+- Hosted logs confirm `extract-requirements` returned HTTP 502 at `2026-12-10 01:31:22` and `01:37:38 +03:00`. The earlier invocation explicitly logged `Gemini error 503`, confirming an upstream Gemini 503 for that attempt; the second event's internal cause was not provided. A separate unauthenticated probe returned the expected HTTP 401 `Sign in required`.
+- Google documents the primary `gemini-3.5-flash-lite` and fallback `gemini-3.6-flash` as stable, with image input and structured-output support; standard input/output is free on the Gemini API Free Tier ([primary](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), [fallback](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash)). Project tier and quotas vary, and free-tier prompts may be used to improve Google's products. Verify the project's current tier, limits and terms in AI Studio before deployment; model selection does not change billing configuration.
+- Implemented bounded 503-only retries (initial request plus two exponential-backoff retries per model), then a configurable fallback (`GEMINI_FALLBACK_MODEL`, default `gemini-3.6-flash`). The function records the model that actually succeeded, preserves auth, hourly attempt limits, request ownership, image handling and schema validation, and returns generic manual-entry-safe errors.
+- Deployment instructions are in `docs/DEPLOYMENT.md`. Nothing has been deployed and no live secrets/settings or database state were changed. The owner must update `GEMINI_MODEL`/`GEMINI_FALLBACK_MODEL` and deploy the Edge Function after approval.
+- Validation: focused retry tests and extraction schema tests pass; typecheck and lint pass. No live Gemini calls were made.
+
+## Refinement Phase 1 — sustainability integrity (2026-12-10)
+- Prepared `20261210000100_reserved_usage_and_unit_totals.sql`. The `record_material_usage` RPC aggregates repeated
+  lines per inventory material and rejects any total above that order's reservation. It retains order ownership,
+  accepted/in-progress state checks, positive-quantity validation, and replacement semantics for repeat submissions.
+- The same migration adds `impact_records.material_totals`, backfills historical records without unit conversion,
+  and updates completion reporting to calculate baseline reductions only when baseline and usage units match.
+- Order UI restricts inventory selection to materials reserved for that order and shows a clear over-limit error;
+  unreserved, externally purchased materials can still be entered separately. Usage and lifecycle controls have
+  synchronous duplicate-submit guards, and quotation submission has its own in-flight guard. Repeated usage saves
+  replace the order's usage rows; database row locks, route replacement rules, state validation, and unique
+  constraints protect quotations, order transitions, and completion against duplicate effects.
+- Dashboards and the impact panel show kilograms, metres, pieces, etc. in separate unit groups. Demo outcomes are
+  labeled illustrative and separated from non-demo customer-confirmed data; customer confirmation is not described
+  as independent verification. Money is labeled as estimates, with explicit notices that payments and commissions
+  are not processed.
+- Updated the demo and acceptance documentation. Deployment instructions for applying the migration locally and,
+  only after owner approval, to the hosted project are in `docs/DEPLOYMENT.md`.
+- The owner reports this migration is applied to the hosted project and local/remote migration histories match.
+  No hosted database changes were made by this work. Local functional verification remains unavailable because
+  Docker and Podman are absent; unit-level reservation and mixed-unit tests are the available isolated checks.
+- Phase 1 baseline checks before this milestone: `npm test` ✅ 37 passed; typecheck, lint and `git diff --check` ✅.
+  Reservation-boundary and mixed-unit database integration cases still need a local Supabase stack to execute.
+
+## Refinement 02 — furniture and natural resource conservation (2026-12-10)
+- Added the extensible category registry entry `furniture` while preserving bags, clothing, accessories and home
+  textiles. The shared request, matching, quotation, order and impact workflow remains unchanged.
+- Furniture requirements support furniture type, quantity, dimensions, materials, budget, deadline, use, damage/
+  special requirements and required skills. Gemini structured extraction and image support are retained; its model
+  defaults, API key, retry/fallback behavior, authentication and rate limit are unchanged. Manual entry remains.
+- Repair matching now requires customer confirmation that an existing item is available. Furniture matches require
+  explicit length × width × height dimensions with units, provider-declared maximum dimensions and requested skills.
+  Recovered wood is eligible for structural use only after provider confirmation of suitability. Insufficient stock,
+  incompatible stock, unknown dimensions and unsupported mixed material-family allocations are excluded.
+- Existing 35/35/20/10 matching weights remain. No physical material units are converted. Completed impacts now
+  retain product category and per-material-type new/recovered quantities by unit; completed furniture repairs are
+  counted from completion records only. Baselines require matching material type and unit. Unit-level and cross-order
+  aggregate reductions are withheld when any included type/order is not comparable.
+- Prepared additive migration `20261210000200_furniture_support.sql`, including historical impact backfill where
+  source records exist. It has not been applied locally or remotely. No demo records, hosted database, deployment,
+  secrets or Gemini settings were changed.
+- Added an illustrative automated furniture fixture (20 kg new-timber baseline vs. 15 kg reclaimed + 5 kg new;
+  75% comparable reduction). It is explicitly test-only, not a carpentry estimate or real-world achievement; bag demo
+  records are unchanged.
+- Reviewed all supplied design references. Recorded the approved future redesign requirements in `docs/UI_GUIDELINES.md`;
+  the redesign itself has not started.
+- Product direction reaffirmed: furniture restoration, extended furniture life and reclaimed timber are the primary
+  environmental focus; bags, textiles and other supported categories remain intact. Environmental claims must rely
+  on recorded material quantities/provenance, comparable same-type/unit baselines or completed repair records.
+  No tree-saving statistics or inferred forest outcomes. All seven supplied images were reviewed as inspiration only;
+  no UI redesign or production-image adoption began.
+- Local database verification of the already-hosted Phase 1 migration and the new furniture migration is blocked:
+  Supabase CLI is available through `npx`, but Docker/Podman and a local Supabase database are not. No remote tests
+  or changes were performed. See `docs/DEPLOYMENT.md` for owner-approved migration/function deployment commands.
+- Final validation: `npm test` ✅ 43 passed; `npm run typecheck` ✅; `npm run lint` ✅;
+  `npm run build` ✅ (largest chunk 258 kB); `git diff --check` ✅. `npx supabase status` confirms the project is
+  linked but local database inspection is blocked because Docker and Podman are unavailable. Database integration
+  tests were not run; no hosted database tests or changes were performed.
+
+## Refinement 03A — global design system and landing page (2026-12-10)
+- Added locally bundled Nunito Variable using the Latin and Latin Extended WOFF2 subsets. The package's SIL OFL 1.1
+  license is included at `public/fonts/Nunito-OFL.txt`; the production build emits only those two font subsets.
+- Replaced the global theme with the approved forest, leaf, sage, timber and warm-cream palette; refined shared button,
+  card and input styling, strengthened muted text/placeholder contrast, and added a custom circular-leaf SkillWorks mark.
+- Replaced visible “Artisan” wording with “Service Provider” while retaining the internal `artisan` role value,
+  routes, API contracts and database fields.
+- Rebuilt only the public landing page: responsive natural-product photography, furniture restoration and reclaimed
+  timber as the lead focus, existing bags/textiles/other categories, Make/Repair entry points, concise process and
+  evidence-based sustainability copy, Service Provider entry, and sign-in/registration links. The page explicitly
+  states furniture support is being prepared for rollout; it does not present that backend as production-ready.
+- Added local optimized Unsplash WebP imagery (`public/images/table-interior.webp`,
+  `public/images/furniture-chair.webp`). The image IDs and license are documented in `docs/UI_GUIDELINES.md`.
+  These are illustrative stock photos, not SkillWorks inventory or impact evidence.
+- Internal dashboard layouts, quotation and order screens were not redesigned. No business logic, database, hosted
+  infrastructure, Gemini configuration or deployment settings were changed.
+- Browser verification: landing page HTTP 200; Nunito loaded; all photos loaded after page traversal; no horizontal
+  overflow at 1440×1100 and 390×844; mobile menu opens by keyboard; primary actions are 48 px tall; no fresh console
+  or page errors. Desktop and mobile viewport screenshots were captured during review.
+- Validation: `npm test` ✅ 43 passed (7 files); `npm run typecheck` ✅; `npm run lint` ✅; `npm run build` ✅;
+  `git diff --check` ✅. No hosted deployment was performed.
+
+## Refinement 03A.1 — compact homepage and early release preparation (2026-12-10)
+- Read the current project instructions and documentation; inspected all 11 images in `docs/design-references/`.
+- Reworked only the public landing page: exact headline “Give things a longer life.”, shorter hero and section spacing,
+  category cards immediately after the hero, visible customer and Service Provider actions, and a concise three-step
+  explanation. The furniture card is marked as in preparation; bags, clothing, accessories and home textiles link to
+  the existing request flow. Repair and production links carry their request type and selected category through
+  sign-in/registration using same-origin `/app` return-path validation.
+- Replaced the generic interior hero image with locally optimized, licensed Unsplash WebP photos for a furniture
+  workshop, table, woven bag and sewing. The page labels them as illustrative; no photo is presented as a SkillWorks
+  listing or completed outcome. Source pages and license are recorded in `docs/UI_GUIDELINES.md`.
+- Added default-off `VITE_FURNITURE_FEATURE_ENABLED`. Until the pending migration and updated Edge Functions are
+  verified and deployed, the customer/provider forms hide furniture features, omit migration-only request/workshop/
+  material writes, and block furniture requests from being saved. Existing repair requests continue without requiring
+  the migration's new item-confirmation column. The migration and Edge Functions remain unchanged and undeployed.
+- Added a direct SPA rewrite allow-list for `/app`, `/signin` and `/register`; public assets and owner-provided
+  Search Console HTML files are not caught by a catch-all. Authenticated and auth pages receive noindex headers and
+  route-aware client metadata; the auth guard remains. `robots.txt` allows crawling so noindex headers can be read.
+- Updated title, description, Open Graph/Twitter metadata and favicon. Canonical and `sitemap.xml` generation are
+  conditional on a validated, explicitly configured HTTPS `PUBLIC_SITE_URL`; no Vercel domain or verification token
+  was assumed. The generated sitemap contains only the public homepage.
+- Updated `docs/DEPLOYMENT.md` with the release boundary, production environment variables, approved GitHub/Vercel
+  sequence, Supabase Auth URL follow-up and static verification-file instructions. During Refinement 03A.1 itself,
+  no commit, push, merge, Vercel deploy, hosted database change, migration or Edge Function deployment was performed.
+- Targeted unit suite: ✅ 52 passed across 8 files, including feature-gate payload compatibility, safe post-auth
+  navigation, public sitemap generation and Vercel rewrite/noindex configuration. Typecheck and lint: ✅.
+- `npm test`: ✅ 52 passed across 8 files; `npm run typecheck`: ✅; `npm run lint`: ✅; `npm run build`: ✅ with
+  `VITE_FURNITURE_FEATURE_ENABLED=false` and `PUBLIC_SITE_URL` unset; `git diff --check`: ✅.
+- The production preview was checked at 1440×900 and 390×844: no horizontal overflow, all displayed images loaded,
+  four active category links were present, and the mobile menu opened. A direct unauthenticated `/app` visit redirected
+  to `/signin?next=%2Fapp`; the sign-in form rendered without exposing private data. Sign-in and registration apply
+  `noindex, nofollow`; the homepage has no noindex or canonical tag. Desktop and mobile screenshots were captured.
+  The build contains `robots.txt`, favicon, local photos and Nunito fonts; with no confirmed site URL, it correctly
+  emits no canonical URL or sitemap.
+- Google verification-file behavior was confirmed from the narrow Vercel rewrite rules, but no real verification token
+  or deployment was available to test. No push, merge, Vercel deployment, migration or hosted-setting change occurred.
+
+## Early public release checkpoint (2026-12-10)
+- Created a separate `release/skillworks-early-public` branch from the original PR #1 head (`135db7a`). PR #1 and its
+  `feat/skillworks-mvp` head remain open and unchanged. This release branch is not merged into `main`.
+- Removed demo account identifiers from public docs and hard-coded defaults in the seed/smoke scripts; provide
+  `DEMO_CUSTOMER_EMAIL`, `DEMO_CUSTOMER_PASSWORD`, `DEMO_ARTISAN_EMAIL` and `DEMO_ARTISAN_PASSWORD` privately.
+  Smoke-test sign-in errors do not echo account identifiers. E2E and integration test accounts now use
+  runtime-generated passwords. No API keys, access tokens, database passwords or `.env.local` are included.
+- Confirmed `.env.local` remains ignored, all 11 design references are preserved, and Gemini model defaults remain
+  `gemini-3.5-flash-lite` / `gemini-3.6-flash`.
+- Furniture remains disabled unless `VITE_FURNITURE_FEATURE_ENABLED=true`; Vercel must explicitly set it to `false`.
+  The pending furniture migration was neither applied nor deployed. Database integration tests were not run because
+  an isolated local database is unavailable.
+- Release checks: `npm test` ✅ 52 passed; typecheck ✅; lint ✅; production build ✅ with furniture disabled and no
+  site URL; focused Playwright landing checks ✅ desktop and mobile. No Vercel deployment or hosted setting change.
+
+## Delivered
+- **Previously applied migrations** (`supabase/migrations`, verified through `20261209000750` locally and hosted):
+  `…0100` schema · `…0200` auth/RLS/storage · `…0300` review hardening · `…0400` names-only profile privacy ·
+  `…0500` transaction RPCs (`confirm_request`, `submit_quotation`, `accept_quotation` with row lock + atomic reservation,
+  order transitions, `record_material_usage`, `confirm_order_completion` → `impact_records`) ·
+  `…0600` explicit `service_role` grants (hosted projects no longer grant them by default; Edge Functions needed them) ·
+  `…0700–0730` review fixes: quoted/reserved stock cannot be deleted or re-identified, accepted orders cancellable before
+  work starts, material-free repairs can be marked ready, editing an open request discards stale matches ·
+  `…0740–0750` expired quotations stop locking stock; repairs that reserved stock must record usage.
+  `20261210000100_reserved_usage_and_unit_totals.sql` is reported applied to hosted Supabase by the owner; local
+  database functional verification remains unavailable. `20261210000200_furniture_support.sql` is prepared locally
+  and awaits local verification and explicit approval before hosted application.
+- **Edge Functions**: `extract-requirements` (Gemini, server-only key, Zod-validated output, untrusted-input prompt,
+  rate limit 20/h counted atomically per attempt, manual fallback) and `match-request` (hard constraints + 0.35/0.35/0.20/0.10 ranking, explicit neutral
+  scores for missing data, persisted explanations and exclusions).
+- **UI**: customer request creation (private photo, AI or manual), requirement confirmation, preliminary matches,
+  quotation comparison/recommendation/acceptance; artisan workshop, capabilities, inventory, incoming matches, quotations;
+  shared order page with lifecycle, measured usage, completion and impact panel; dashboards with per-unit totals.
+- **Demo**: `npm run seed:demo` created two confirmed hosted demo accounts plus “Nakawa Circular Stitch (demo)”
+  (3 kg recovered + 20 kg new canvas). Account identifiers and passwords are shared privately with the owner and are
+  not published here or stored in the repository.
+- **Deployment prep**: `vercel.json`, `docs/DEPLOYMENT.md`, `docs/DEMO_SCRIPT.md`.
+
+## Decisions
+- Email confirmation stays on; demo accounts are pre-confirmed by the service role.
+- Counterparties see names only (`get_display_names`); phone numbers are owner/admin only.
+- Gemini primary default is `gemini-3.5-flash-lite`; the verified fallback is `gemini-3.6-flash`, configurable through `GEMINI_FALLBACK_MODEL`. Both are documented as supporting structured output and free standard input/output on the Gemini API Free Tier; project-specific access, quotas and terms must be verified in AI Studio.
+- Impact is computed only at completion from measured usage; no baseline → no reduction claimed; no carbon claims.
+- Customer-confirmed material records are not independently audited; demonstration figures remain illustrative.
+
+## Pending / needs approval
+- Vercel deployment, then add its URL to Supabase Auth site URL/redirects (steps in `docs/DEPLOYMENT.md`).
+- Merge of PR #1 into `main`.
+- Start an isolated local Supabase stack and verify inventory-reservation/mixed-unit integration tests when Docker
+  or Podman is available; verify the new furniture migration locally before requesting approval to apply it hosted.
+- Not tested: real confirmation-email delivery.
+
+## Remaining limitations
+- No payments, messaging or admin UI (out of MVP scope).
+- Historical scalar impact columns remain for backward compatibility; JSON unit totals and type/unit material breakdowns
+  are authoritative after their migrations are applied.
+
+## Deployment readiness
+No Vercel project or deployment has been created. The homepage, routing, metadata and production build are being
+prepared locally; deployment still requires owner review and approval. The production URL is not confirmed, so
+canonical and sitemap output remain omitted until `PUBLIC_SITE_URL` is set to the assigned HTTPS origin. Keep
+`VITE_FURNITURE_FEATURE_ENABLED=false`; furniture backend and database migration `20261210000200` remain unverified
+and undeployed. See `docs/DEPLOYMENT.md` for the release boundary and approval-gated steps.

@@ -1,0 +1,63 @@
+# SkillWorks — UI Guidelines
+
+- Premium, accessible nature palette in `src/index.css` (`@theme`): forest `#24452A`, leaf `#668C47`, sage `#DCE7CC`,
+  warm cream `#F5F3EB`, timber `#927457`, dark readable text and warm neutral surfaces.
+- Font: locally bundled Nunito Variable (`@fontsource-variable/nunito`, SIL OFL 1.1); the Latin and Latin Extended
+  subsets are used, with the license retained at `public/fonts/Nunito-OFL.txt`.
+- Icons: Lucide plus the inline SkillWorks circular-leaf mark. Photography is local, licensed and optimized; do not
+  use remote image URLs in the app.
+- Layout: desktop sidebar (`lg+`), mobile sticky top bar with collapsible menu; content max-width 6xl; stacked cards on mobile.
+- Every data view has loading (`Spinner`), empty (`EmptyState`), error/success/offline (`Alert`) states.
+- Primitives live in `src/components/ui.tsx` (Button, Card, PageHeader, Field, Input, Textarea, Select, Badge, Alert, Spinner, EmptyState). Reuse them.
+- No fake statistics, no decorative gradients or heavy animation. Estimates are labelled; missing data shows "Unavailable".
+- Accessibility: labelled inputs, visible focus ring, `role="alert"` for errors, 40px minimum touch targets.
+
+## Refinement 03A — global design system and landing page
+- Global Nunito typography, palette tokens and shared component styling are implemented. Visible role labels use
+  “Service Provider”; internal role values, routes, API contracts and database identifiers remain unchanged.
+- The responsive landing page leads with furniture restoration, extended furniture life and reclaimed timber while
+  keeping bags, clothing, textiles and other supported categories visible.
+- The locally bundled Nunito font, natural palette, circular-leaf mark and Service Provider terminology remain in use.
+- This milestone does not redesign dashboard layouts, quotation pages or order lifecycle screens.
+
+## Refinement 03A.1 — compact homepage and release preparation
+- The landing headline is “Give things a longer life.” The hero is shorter, and the category cards appear immediately
+  below it. Furniture restoration remains the visual conservation focus without presenting the product as
+  furniture-only.
+- Customer actions for production and repair are immediately available. Each supported product category links to the
+  existing request workflow with its category preselected; registration and sign-in preserve only safe `/app` return
+  paths. The furniture card is non-interactive while the furniture feature gate is off.
+- Local optimized WebP photos are illustrative only, not current SkillWorks listings or outcome evidence. The
+  workshop, table, bag and textile photos are from free Unsplash photos under the
+  [Unsplash License](https://unsplash.com/license); source pages are retained for attribution and review:
+  - `public/images/furniture-workshop.webp` — Job Savelsberg, [Unsplash photo 7UZRCMt9FME](https://unsplash.com/photos/a-man-working-on-a-chair-in-a-shop-7UZRCMt9FME).
+  - `public/images/reclaimed-table.webp` — Suhyeon Choi, [Unsplash photo yX1RlZpC8ZU](https://unsplash.com/photos/brown-wooden-end-table-beside-white-wall-yX1RlZpC8ZU).
+  - `public/images/woven-bag.webp` — Delight Dzansi, [Unsplash photo RhElxpk8WNg](https://unsplash.com/photos/a-colorful-bag-with-a-handle-RhElxpk8WNg).
+  - `public/images/textile-sewing.webp` — Collab Media, [Unsplash photo upKXvfgKABY](https://unsplash.com/photos/a-woman-using-a-sewing-machine-to-sew-clothes-upKXvfgKABY).
+  - `public/images/furniture-chair.webp` remains the chair illustration from Unsplash photo `1598300056393-4aac492f4344`.
+- Canonical URL and homepage sitemap generation require an explicitly configured, confirmed HTTPS `PUBLIC_SITE_URL`.
+  The current production domain is unknown, so no production URL is embedded. Authenticated and auth pages are
+  non-indexable; only the homepage is eligible for the generated sitemap.
+
+## Remaining approved design requirements
+- Continue using Nunito globally and “Service Provider” in visible interface text; keep the internal role name unchanged.
+- Use premium natural photography and subtle forest/resource-conservation imagery.
+- Prefer simple everyday English, minimal text and scrolling, clear primary actions, and mobile-first layouts.
+- Use modern confirmation dialogs and visual sustainability/economic impact reporting.
+- Prioritize furniture restoration, extended furniture life and responsibly reclaimed timber as the environmental
+  story. Keep bags, textiles and all other supported categories visible and accessible within the existing platform.
+- Use imagery and copy to explain repair/reuse and material choice; forest imagery is atmosphere, not evidence that a
+  forest outcome was measured or achieved.
+- Design references in `docs/design-references/` are inspiration only, not production assets or exact specifications.
+  Reviewed all 11: `01-landing-page.png`, `02-create-request.png`, `03-quotation-comparison.png`,
+  `04-provider-dashboard.png`, `Customer experience.jpg`, `Order experience.jpg`, `Provider experience.jpg`,
+  `Sustainability experience.jpg`, `bag.jpg`, `chair.jpg`, and `table.jpg`. Their natural-wood photography, category
+  presentation, request/review flow, comparison layout and order-progress dashboard are visual cues only. Do not
+  reproduce unsupported statistics, tree counts, foreign currencies, invented navigation or incorrect locations.
+- Sustainability visuals must distinguish projections from customer-confirmed completed outcomes and show the
+  evidence basis: recorded material quantities with provenance, same-type/same-unit baselines for reductions, or
+  completed repair records for repair counts. Do not invent conversions, tree/carbon/forest claims, or independently
+  verified achievements.
+
+The future redesign of internal dashboard, quotation and order screens is a separate milestone. These guidelines do
+not authorize expanding the current 03A scope into those layouts.

@@ -1,0 +1,28 @@
+# dependencies / build
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+
+# environment (never commit real secrets)
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/functions/.env
+
+# test artefacts
+test-results
+playwright-report
+blob-report
+playwright/.cache
+coverage
+
+# logs / editors / OS
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
