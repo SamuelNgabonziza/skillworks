@@ -1,0 +1,128 @@
+import { expect, test, type Page } from '@playwright/test'
+import { confirmDialog, inDays, register, unique } from './helpers.ts'
+
+// Runs only in the "furniture" project, against a dev server built with VITE_FURNITURE_FEATURE_ENABLED=true.
+
+async function setUpTimberWorkshop(page: Page, name: string) {
+  await page.goto('/app/workshop')
+  await page.locator('#ws-name').fill(name)
+  await page.locator('#ws-district').fill('Kampala')
+  await page.getByRole('button', { name: 'Create workshop' }).click()
+  await expect(page.getByText('Workshop profile saved.')).toBeVisible()
+
+  await page.locator('#cap-cat').selectOption('furniture')
+  await page.locator('#cap-capacity').fill('2')
+  await page.locator('#cap-lead').fill('5')
+  await page.locator('#cap-per-unit').fill('20')
+  await page.getByLabel('Carpentry').check()
+  await page.locator('#cap-max-length').fill('200')
+  await page.locator('#cap-max-width').fill('100')
+  await page.locator('#cap-max-height').fill('120')
+  await page.getByRole('button', { name: 'Add capability' }).click()
+  await expect(page.getByText('max 200 × 100 × 120 cm')).toBeVisible()
+
+  const suitableFor = page.locator('fieldset', { hasText: 'Suitable for' })
+  const addTimber = async (label: string, condition: 'recovered' | 'new', qty: string) => {
+    await page.locator('#mat-name').fill(label)
+    await page.locator('#mat-type').fill('hardwood_timber')
+    await page.locator('#mat-cond').selectOption(condition)
+    await page.locator('#mat-qty').fill(qty)
+    await suitableFor.getByLabel('Bags').uncheck()
+    await suitableFor.getByLabel('Furniture').check()
+    if (condition === 'recovered') await page.getByLabel(/confirm it is structurally suitable/).check()
+    await page.getByRole('button', { name: 'Add material' }).last().click()
+    await expect(page.getByRole('row', { name: new RegExp(label) })).toBeVisible()
+  }
+  await addTimber('Reclaimed mahogany boards', 'recovered', '30')
+  await addTimber('New mahogany timber', 'new', '50')
+  await expect(page.getByRole('row', { name: /Reclaimed mahogany boards/ })).toContainText('Structural suitability confirmed')
+}
+
+test('furniture: reclaimed timber dining table from request to verified impact', async ({ browser }) => {
+  test.setTimeout(180_000)
+  const artisanCtx = await browser.newContext()
+  const customerCtx = await browser.newContext()
+  const artisan = await artisanCtx.newPage()
+  const customer = await customerCtx.newPage()
+
+  await register(artisan, 'artisan', 'Tendo Carpenter')
+  await setUpTimberWorkshop(artisan, `Tendo Timber Works ${unique()}`)
+
+  await register(customer, 'customer', 'Grace Customer')
+  await customer.goto('/app/requests/new')
+  await customer.getByRole('button', { name: 'Furniture' }).click()
+  await customer.locator('#nr-title').fill('Reclaimed timber dining table')
+  await customer.locator('#nr-description').fill('A six-seater dining table, 180 x 90 x 75 cm, from reclaimed hardwood.')
+  await customer.getByRole('button', { name: 'Continue with manual entry' }).click()
+  await expect(customer).toHaveURL(/\/app\/requests\/[0-9a-f-]{36}$/)
+  const requestId = customer.url().split('/').pop()!
+
+  await expect(customer.locator('#rq-category')).toHaveValue('furniture')
+  await customer.locator('#rq-product').fill('Dining table')
+  await customer.locator('#rq-quantity').fill('1')
+  await customer.getByText('More details: dimensions, materials, budget and timing').click()
+  await customer.locator('#rq-dimensions').fill('180 x 90 x 75 cm')
+  await customer.locator('#rq-materials').fill('hardwood timber')
+  await customer.locator('#rq-materials').blur()
+  await customer.locator('#rq-preference').selectOption('prefer_recovered')
+  await customer.locator('#rq-deadline').fill(inDays(40))
+  await customer.locator('#rq-district').fill('Kampala')
+  await customer.getByRole('button', { name: 'Confirm and find Service Providers' }).click()
+  await confirmDialog(customer, 'Confirm and find providers')
+  await expect(customer.getByText('Open for quotations')).toBeVisible()
+  const match = customer.getByTestId('match').filter({ hasText: 'Tendo Timber Works' }).filter({ hasText: 'Recovered materials' })
+  await expect(match.first()).toBeVisible()
+
+  await artisan.goto(`/app/incoming/${requestId}`)
+  await expect(artisan.getByText('Grace Customer')).toBeVisible()
+  await expect(artisan.getByText('180 x 90 x 75 cm').first()).toBeVisible()
+  await artisan.locator('#q-route').selectOption('recovered_production')
+  await artisan.locator('#q-price').fill('900000')
+  await artisan.locator('#q-completion').fill(inDays(20))
+  await artisan.locator('#q-method').fill('Plane, joint and finish reclaimed mahogany boards.')
+  await expect(artisan.locator('#q-baseline')).toHaveValue('20')
+  await artisan.getByRole('button', { name: 'Send quotation' }).click()
+  await expect(artisan.getByText('Quotation sent', { exact: true })).toBeVisible()
+
+  await customer.reload()
+  const offer = customer.getByTestId('quotation').filter({ hasText: 'UGX 900,000' })
+  await expect(offer).toContainText('Recommended')
+  await expect(offer).toContainText('100%')
+  await offer.getByRole('button', { name: 'Accept this quotation' }).click()
+  await confirmDialog(customer, 'Accept quotation')
+  await expect(customer).toHaveURL(/\/app\/orders\/[0-9a-f-]{36}$/)
+  const orderUrl = new URL(customer.url()).pathname
+
+  await artisan.goto('/app/workshop')
+  await expect(artisan.getByRole('row', { name: /Reclaimed mahogany boards/ })).toContainText('20 kg')
+
+  await artisan.goto(orderUrl)
+  await artisan.getByRole('button', { name: 'Accept order' }).click()
+  await confirmDialog(artisan, 'Accept order')
+  await artisan.getByRole('button', { name: 'Start work' }).click()
+  await confirmDialog(artisan, 'Start work')
+  const used = artisan.getByLabel('Used (kg)').first()
+  await used.fill('21')
+  await expect(artisan.getByText('21 kg exceeds the 20 kg reserved for this order.', { exact: false })).toBeVisible()
+  await expect(artisan.getByRole('button', { name: 'Save material use' })).toBeDisabled()
+  await used.fill('18')
+  await artisan.getByRole('button', { name: 'Save material use' }).click()
+  await expect(artisan.getByText('Material use saved')).toBeVisible()
+  await artisan.getByRole('button', { name: 'Mark ready for customer' }).click()
+  await confirmDialog(artisan, 'Mark ready')
+  await expect(artisan.getByText('Ready for confirmation').first()).toBeVisible()
+
+  await customer.reload()
+  await customer.getByRole('button', { name: 'Confirm completion' }).click()
+  await confirmDialog(customer, 'Confirm completion')
+  const impact = customer.getByTestId('impact')
+  await expect(impact).toContainText('18 kg')
+  await expect(impact).toContainText('UGX 45,000')
+
+  await artisan.goto('/app/workshop')
+  await expect(artisan.getByRole('row', { name: /Reclaimed mahogany boards/ })).toContainText('12 kg')
+  await customer.goto('/app')
+  await expect(customer.getByTestId('customer-impact')).toContainText('18 kg recovered')
+  await artisanCtx.close()
+  await customerCtx.close()
+})

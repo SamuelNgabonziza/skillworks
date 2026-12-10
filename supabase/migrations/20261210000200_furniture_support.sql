@@ -206,7 +206,7 @@ begin
   end if;
   if r.product_category is null then raise exception 'Choose a product category before confirming'; end if;
   if r.quantity is null then raise exception 'Enter a quantity before confirming'; end if;
-  if r.request_type = 'repair' and not r.existing_item_available then
+  if r.request_type = 'repair' and r.product_category::text = 'furniture' and not r.existing_item_available then
     raise exception 'Confirm that the existing item is available before requesting a repair';
   end if;
   if r.deadline is not null and r.deadline < current_date then raise exception 'The deadline is in the past'; end if;

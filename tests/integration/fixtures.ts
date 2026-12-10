@@ -31,7 +31,7 @@ export async function openBagRequest(extra: Record<string, unknown> = {}) {
   const customer = await newUser('customer')
   const req = await customer.client.from('requests').insert({
     customer_id: customer.user.id, title: '20 branded reusable bags', raw_description: 'Twenty branded reusable tote bags for a conference.',
-    product_category: 'bags', quantity: 20, required_materials: ['canvas'], material_preference: 'prefer_recovered', existing_item_available: extra.request_type === 'repair', ...extra,
+    product_category: 'bags', quantity: 20, required_materials: ['canvas'], material_preference: 'prefer_recovered', ...extra,
   }).select().single()
   expect(req.error).toBeNull()
   const confirmed = await customer.client.rpc('confirm_request', { p_request_id: req.data!.id })

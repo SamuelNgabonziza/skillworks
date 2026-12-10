@@ -23,7 +23,7 @@ export function requirementProblems(v: RequirementFields): string[] {
   if (!v.quantity || v.quantity < 1) problems.push('Enter a quantity of at least 1')
   if (v.budget_is_mandatory && !v.budget_ugx) problems.push('Enter the budget or make it optional')
   if (!furnitureFeatureEnabled && v.product_category === 'furniture') problems.push('Furniture requests are not available in this release')
-  if (furnitureFeatureEnabled && v.request_type === 'repair' && !v.existing_item_available) problems.push('Confirm that the existing item is available for repair')
+  if (furnitureFeatureEnabled && v.request_type === 'repair' && v.product_category === 'furniture' && !v.existing_item_available) problems.push('Confirm that the existing item is available for repair')
   if (furnitureFeatureEnabled && v.product_category === 'furniture' && !parseFurnitureDimensionsCm(v.dimensions))
     problems.push('Enter furniture length, width and height with explicit units')
   return problems
@@ -121,7 +121,7 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
           </div>
         </fieldset>
       )}
-      {furnitureFeatureEnabled && value.request_type === 'repair' && (
+      {furnitureFeatureEnabled && value.request_type === 'repair' && value.product_category === 'furniture' && (
         <label className="flex items-start gap-2 text-sm text-ink sm:col-span-2">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-action)]" checked={value.existing_item_available} onChange={(e) => set('existing_item_available', e.target.checked)} />
           I have the item available for repair

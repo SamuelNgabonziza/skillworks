@@ -2,13 +2,34 @@
 
 Deployment and merging into `main` require the owner's approval. This document distinguishes repository-verified settings from owner-reported production state.
 
-## Current production status (owner-reported; not re-verified in this session)
+## Current production status (verified 2026-12-11, read-only)
 
-- Production URL: `https://skillworksfortisa.vercel.app/`. The owner reports the existing Vercel project is assigned to this domain, `main` is connected to automatic production deployments, and the current deployment reports Ready.
-- Google Search Console ownership verification and sitemap submission are reported successful. Preserve the existing `public/google392a2f92cee123b2.html`, `public/robots.txt`, canonical/sitemap generation and production environment settings.
-- The owner reports `DNS_PROBE_FINISHED_NXDOMAIN` from more than one browser/network, alongside successful access from some external environments and a successful Google live URL test. These observations are not sufficient to identify the failing resolver or establish that the domain is currently public everywhere. No authoritative resolver/HTTP response evidence is recorded in this repository; root cause remains unconfirmed here.
-- No authenticated Vercel/DNS controls were used for this local UI milestone. No hosted setting was changed. Do not create another project, change DNS, assign a different domain, or overwrite environment variables while investigating.
-- Before making production changes, compare system, Google Public DNS and Cloudflare DNS responses for both the production domain and the latest deployment URL, then compare HTTPS and static-file responses. Record timestamped evidence and request owner approval for consequential hosted changes.
+| Check | `skillworksfortisa.vercel.app` (canonical) | `skillworks-xi.vercel.app` (duplicate) |
+| --- | --- | --- |
+| DNS (Google 8.8.8.8, Cloudflare 1.1.1.1, Quad9 9.9.9.9) | Resolves on all three (Vercel anycast) | Resolves on all three |
+| HTTPS `/`, `/app/requests`, Google verification file | 200 (HTTP → HTTPS 308) | 200 |
+| `robots.txt` | 200, with `Sitemap:` line | 200, no `Sitemap:` line |
+| `sitemap.xml` | 200 | 404 |
+| Canonical link | `https://skillworksfortisa.vercel.app/` | missing |
+| JavaScript bundle | `index-B465RVZJ.js` | same bundle |
+
+Both projects build the same `main` commit. The duplicate was built without `PUBLIC_SITE_URL`, so it has no canonical
+or sitemap. The reported `DNS_PROBE_FINISHED_NXDOMAIN` could not be reproduced from public resolvers; a local resolver
+or network cache on the affected devices is the likely cause, but this is unconfirmed.
+
+Supabase Auth (read-only check): site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes
+`https://skillworksfortisa.vercel.app/**` and `localhost:5173`; email confirmation on. No hosted setting was changed.
+
+### Owner-side Vercel consolidation (no deletion, no new project)
+1. Canonical project (serves `skillworksfortisa.vercel.app`) → Settings → Environment Variables → Production: confirm
+   `PUBLIC_SITE_URL=https://skillworksfortisa.vercel.app`, `VITE_FURNITURE_FEATURE_ENABLED=false`,
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Settings → Git: repository `SamuelNgabonziza/skillworks`,
+   production branch `main`. Leave the domain, Search Console file and robots/sitemap as they are.
+2. Duplicate project (serves `skillworks-xi.vercel.app`) → Settings → Git → **Disconnect**. It keeps its last
+   deployment but stops rebuilding on every push to `main`. Do not delete the project.
+3. Optional: duplicate project → Settings → Deployment Protection → enable Vercel Authentication, so only signed-in
+   team members can open it and search engines see a single public site.
+4. Do not add `skillworks-xi.vercel.app` to Supabase redirect URLs or Search Console.
 
 ## Refinement Phase 1 database migration (hosted application reported)
 
@@ -30,41 +51,41 @@ Do not use `supabase db reset` to apply migrations; it resets local database dat
 npx supabase migration list --project-ref pnppdridnghzakkmebzw
 ```
 
-## Refinement 02 furniture migration (prepared locally; not applied)
+## Furniture migrations (verified locally; not applied to hosted)
 
-`supabase/migrations/20261210000200_furniture_support.sql` adds the furniture category, explicit repair-item
-confirmation, workshop furniture skills/dimension limits, provider-confirmed structural suitability for recovered
-wood, and type/unit-aware completed impact breakdowns. Environmental baselines are compared only for the same material
-type and unit; a unit-level reduction is withheld if any material type in that unit lacks a comparable baseline.
-Cross-order aggregate reductions are also withheld when any included order lacks a comparable baseline.
-It backfills historical product categories and material breakdowns from existing requests and usage records where
-available. It does not convert units or change demo data.
+- `20261210000200_furniture_support.sql`: furniture category, item-availability confirmation for furniture repairs,
+  workshop furniture skills/dimension limits, provider-confirmed structural suitability for recovered wood, and
+  type/unit-aware impact breakdowns without unit conversion. Fixed on 2026-12-11: it previously failed on a clean
+  database, and its repair confirmation now applies only to furniture so bag/textile repairs keep working.
+- `20261211000100_furniture_structural_quotes.sql`: rejects quotations that offer non-structural recovered wood for
+  furniture, matching the engine's rule.
 
-The local Supabase stack must be running to test this migration locally. Do not reset the database. After local
-verification and explicit owner approval, deploy the schema first, then the updated Edge Functions:
+Both pass `supabase db reset`, 41 integration tests and the furniture browser test locally. They are safe to apply
+while furniture stays hidden. After explicit owner approval, apply schema first, then functions, then the flag:
 
-```powershell
-npx supabase link --project-ref pnppdridnghzakkmebzw
+```bash
 npx supabase db push --dry-run --project-ref pnppdridnghzakkmebzw
-# Confirm the dry run lists only 20261210000200_furniture_support.sql.
+# Confirm the dry run lists only 20261210000200 and 20261211000100.
 npx supabase db push --project-ref pnppdridnghzakkmebzw
 npx supabase functions deploy extract-requirements --project-ref pnppdridnghzakkmebzw
 npx supabase functions deploy match-request --project-ref pnppdridnghzakkmebzw
+# Only then, in Vercel Production: VITE_FURNITURE_FEATURE_ENABLED=true and redeploy.
 ```
 
-These are instructions only; no hosted migration or function deployment has been run for Refinement 02. Do not
-deploy the functions before the schema migration. No Gemini secret change is needed; keep the existing
-`GEMINI_API_KEY`, primary model and fallback model unchanged.
+No Gemini secret change is needed.
 
 ## Hosted Supabase (project `pnppdridnghzakkmebzw`)
 Already applied from this branch:
 - Migrations `20261209000100` … `20261209000750` and `20261210000100` (the owner reports local/remote histories match).
 - Edge Functions `extract-requirements` and `match-request` (`supabase functions deploy --remote --yes --use-api`).
-- Existing Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL`; `GEMINI_FALLBACK_MODEL` is not yet configured.
-- Auth: email confirmation **on**; site URL `http://localhost:5173`; redirect allow-list includes `localhost:5173` and the Devin preview URL `https://skillworks-hosted-supabase--700fr1b1.preview.devinapps.com/**`.
+- Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` are configured.
+- Auth: email confirmation **on**; site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes the production origin, `localhost:5173` and an old Devin preview URL.
 - Confirmed demo accounts and the demo workshop (`npm run seed:demo`, see below).
 
 ### Gemini extraction retries and fallback
+
+Deployed: `extract-requirements` v6 on the hosted project already contains this retry/fallback code (compared on
+2026-12-11). No redeployment is needed for retries.
 
 The function retries Gemini HTTP 503 responses twice (three attempts per model total) with exponential backoff and jitter. If the primary still returns 503, it tries the configured fallback, also with at most three attempts. Other HTTP statuses are not retried or routed to the fallback. The customer receives a safe manual-entry message; provider error details remain in Edge Function logs.
 

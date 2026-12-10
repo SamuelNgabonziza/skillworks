@@ -92,7 +92,7 @@ export function normalizeExtraction(raw: unknown, todayIso: string): ParseResult
   const v = parsed.data
   const missing = list(v.missing_information)
   const existingItemAvailable = v.request_type === 'repair' && v.existing_item_available
-  if (v.request_type === 'repair' && !existingItemAvailable)
+  if (v.request_type === 'repair' && v.product_category === 'furniture' && !existingItemAvailable)
     missing.push('confirm that the existing item is available for repair')
   const quantity = v.quantity !== null && Number.isInteger(v.quantity) && v.quantity > 0 && v.quantity <= 100000 ? v.quantity : null
   if (v.quantity !== null && quantity === null) missing.push('quantity (the stated value was not a valid whole number)')

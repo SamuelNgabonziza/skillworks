@@ -13,6 +13,47 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | E. Refinement 03A | Global Nunito design system, Service Provider terminology, brand mark and responsive landing page | ✅ local; deployment pending approval |
 | E.1 Refinement 03A.1 | Compact homepage, category entry points, safe furniture isolation and Vercel release preparation | ✅ release candidate; deployment pending |
 | F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
+| G. Final engineering verification | Local DB + furniture verification, defect fixes, bag + furniture browser E2E, Gemini/Vercel review | ✅ local; hosted changes await owner approval |
+
+## Final engineering verification — Devin (2026-12-11)
+All checks ran against an isolated local Supabase stack (`supabase db reset` with every migration, including
+`20261210000200` and the new `20261211000100`). No hosted database, Edge Function, Vercel or Auth setting was changed.
+
+| Check | Result |
+| --- | --- |
+| `npm test` (unit) | ✅ 54 passed |
+| `npm run test:integration` (RLS, privacy, transaction RPCs, concurrency, reserved-usage cap, mixed units, repairs, expiry, furniture, live Gemini via local Edge Function) | ✅ 41 passed |
+| `npm run test:e2e` bag transaction, auth, AI-failure fallback, role guard × desktop + Pixel 7 | ✅ 12 passed |
+| Furniture E2E (`--project=furniture`, flag on, desktop) | ✅ 1 passed |
+| Live Gemini browser E2E (`E2E_LIVE_GEMINI=1`, desktop) | ✅ 1 passed |
+| `npm run typecheck`, `npm run lint` | ✅ clean |
+| `npm run build` (`VITE_FURNITURE_FEATURE_ENABLED=false`, `PUBLIC_SITE_URL=https://skillworksfortisa.vercel.app`) | ✅ canonical, robots and sitemap generated |
+
+Browser journeys verified end to end:
+- **Bag:** request → AI extraction (live Gemini) or manual entry → review/confirm → matching → two quotations →
+  acceptance with reservation → provider accept/start → measured usage → ready → customer completion → impact
+  (UGX 40,000 saved, UGX 12,000 commission estimate, UGX 228,000 provider proceeds, 3 kg recovered, 75% less new kg).
+- **Furniture (flag on):** timber workshop with dimension limits and Carpentry skill, provider-confirmed structural
+  reclaimed timber → 180 × 90 × 75 cm dining table request → match → quotation (20 kg baseline) → acceptance reserves
+  20 kg → UI blocks 21 kg (“exceeds the 20 kg reserved”) → 18 kg recorded → completion → impact 18 kg recovered,
+  UGX 45,000 commission estimate; stock 30 → 12 kg.
+
+Defects found and fixed:
+- `20261210000200` failed on a clean database (`unit_totals` CTE referenced `order_id` without selecting it). Fixed
+  before any hosted application.
+- Recovered wood not marked structurally suitable could be quoted for furniture directly through `submit_quotation`.
+  New migration `20261211000100_furniture_structural_quotes.sql` adds a trigger that enforces the matching rule.
+- After the furniture migration, bag/textile repairs could not be confirmed or matched while furniture is hidden (the
+  UI omits the new item-availability field). The confirmation requirement now applies to furniture repairs only, in
+  the migration, matching engine, extraction and UI; existing bag/textile repair behaviour is unchanged.
+- Confirmation dialogs stayed open after publishing a request and hid errors behind the modal; all dialogs now close
+  when the action finishes.
+- The provider could not save material use on first entry (prefilled reserved quantities counted as “unchanged”).
+- Customer impact copy read “3 kg recovered kg”.
+
+Gemini: the deployed `extract-requirements` (v6) already contains the 503 retry/backoff and fallback-model logic, and
+`GEMINI_MODEL`/`GEMINI_FALLBACK_MODEL` secrets exist. No Gemini deployment is required for retries. The deployed
+functions do not contain furniture-aware extraction/matching; deploy both functions only with the furniture migration.
 
 ## Baseline verification before Refinement Phase 1 (2026-12-10)
 | Check | Result |
@@ -216,13 +257,13 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 - Customer-confirmed material records are not independently audited; demonstration figures remain illustrative.
 
 ## Pending / needs approval
-- Owner review and approval before pushing/merging/deploying this local UI branch.
-- Merge of PR #1 into `main`.
-- Start an isolated local Supabase stack and verify inventory-reservation/mixed-unit integration tests when Docker
-  or Podman is available; verify the new furniture migration locally before requesting approval to apply it hosted.
-- Not tested: real confirmation-email delivery.
-- Diagnose the owner-reported production DNS failure with timestamped resolver/HTTP comparisons; root cause remains
-  unconfirmed and no DNS/Vercel changes were made.
+One consolidated owner approval is requested for:
+- Merging the consolidated PR into `main` (Vercel then auto-deploys with furniture still disabled).
+- Applying `20261210000200` and `20261211000100` to hosted Supabase, then deploying `extract-requirements` and
+  `match-request` (see `docs/DEPLOYMENT.md`).
+- Enabling furniture in production (`VITE_FURNITURE_FEATURE_ENABLED=true`) only after the two steps above.
+- Owner-side Vercel cleanup of the duplicate `skillworks-xi` project (instructions in `docs/DEPLOYMENT.md`).
+Not tested: real confirmation-email delivery.
 
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
@@ -230,11 +271,8 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
   are authoritative after their migrations are applied.
 
 ## Deployment readiness
-The owner reports the existing Vercel project serves `https://skillworksfortisa.vercel.app/`, is connected to automatic
-deployments from `main`, and has a Ready deployment. Google Search Console verification and sitemap submission are
-reported successful. DNS failures (`DNS_PROBE_FINISHED_NXDOMAIN`) are reported on several networks, with successful
-access elsewhere. This branch did not independently verify those hosted facts, and the DNS root cause is not
-established. Preserve the existing domain, Vercel project, environment, verification file, sitemap and robots
-configuration. Do not deploy this review branch without owner approval. Keep
-`VITE_FURNITURE_FEATURE_ENABLED=false`; migration `20261210000200` remains pending verification and approval. See
-`docs/DEPLOYMENT.md` for current evidence and safe follow-up.
+Ready for owner approval. `https://skillworksfortisa.vercel.app` returns HTTP 200 over HTTPS from Google, Cloudflare and
+Quad9 DNS (2026-12-11), with robots, sitemap, canonical and the Google verification file. Supabase Auth site URL is
+the production origin, its redirect list includes it, and email confirmation stays on. Keep
+`VITE_FURNITURE_FEATURE_ENABLED=false` until the furniture migration and functions are applied. See
+`docs/DEPLOYMENT.md`.

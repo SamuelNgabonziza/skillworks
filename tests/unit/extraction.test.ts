@@ -65,6 +65,7 @@ describe('requirements extraction validation', () => {
     const repair = parseGeminiText(JSON.stringify({
       ...valid,
       request_type: 'repair',
+      product_category: 'furniture',
       existing_item_available: false,
     }), today)
     expect(repair.ok).toBe(true)
@@ -72,6 +73,10 @@ describe('requirements extraction validation', () => {
       expect(repair.value.existing_item_available).toBe(false)
       expect(repair.value.missing_information).toContain('confirm that the existing item is available for repair')
     }
+
+    // Bag and textile repairs keep their existing flow: no item-availability confirmation is required.
+    const bagRepair = parseGeminiText(JSON.stringify({ ...valid, request_type: 'repair', existing_item_available: false }), today)
+    expect(bagRepair.ok && bagRepair.value.missing_information).not.toContain('confirm that the existing item is available for repair')
   })
 
   it('wraps untrusted customer text in delimiters', () => {

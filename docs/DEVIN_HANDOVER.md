@@ -66,19 +66,19 @@ collapse, and order progress/material use/completion confirmations.
 Existing business screens were preserved rather than rewritten: provider incoming-request details, quote eligibility,
 capability and inventory constraints, service-provider order actions, customer order history, impact panels, landing
 page, auth, SEO and public static files. They still need a focused visual/accessibility/browser review on desktop and
-mobile. No authenticated customer/provider browser session or production transaction was used for this refinement.
-Furniture is not active and must not be presented as production-ready.
+mobile. On 2026-12-11 the authenticated bag journey passed on desktop and Pixel 7, and the furniture journey on desktop.
+Furniture stays disabled in production until its migrations and functions are applied with owner approval.
 
 ## Gemini and migrations
 
 - Existing Edge Functions: `extract-requirements` and `match-request`.
 - Gemini key is a Supabase Edge Function secret only. Never copy it into Vercel, `VITE_*`, source, logs or this file.
 - Code default primary model: `gemini-3.5-flash-lite`; code default fallback: `gemini-3.6-flash` via
-  `GEMINI_FALLBACK_MODEL`. Earlier deployment notes say the fallback secret was not configured at that time; verify
-  current hosted values only with owner approval. The API key/settings and hosted functions were not changed here.
+  `GEMINI_FALLBACK_MODEL`. The hosted `GEMINI_FALLBACK_MODEL` secret exists and the deployed function (v6) already has
+  the retry/fallback code. The API key/settings and hosted functions were not changed here.
 - Applied migrations through `20261210000100_reserved_usage_and_unit_totals.sql` are reported by the owner as present
   in the hosted database. Do not reset or rewrite data.
-- `20261210000200_furniture_support.sql` is pending local/integration verification and hosted approval. Keep
+- `20261210000200_furniture_support.sql` and `20261211000100_furniture_structural_quotes.sql` pass local verification and await hosted approval. Keep
   `VITE_FURNITURE_FEATURE_ENABLED=false` in all current production/preview builds. Only consider activation after the
   migration and updated functions are locally verified, isolated furniture integration tests pass, and the owner
   approves schema/function deployment.
@@ -103,22 +103,15 @@ Furniture is not active and must not be presented as production-ready.
 
 ## Verification and next actions
 
-Final local verification: `npm test` ✅ 54 tests / 9 files; `npm run typecheck` ✅; `npm run lint` ✅;
-`npm run build` ✅ with furniture disabled and the owner-provided `PUBLIC_SITE_URL`; `git diff --check` ✅.
-The locally served production preview returned HTTP 200 for the homepage, robots, sitemap and existing Google
-verification file; logged-out `/app` correctly redirected to sign-in. Public landing was checked at 1440×900 and
-390×844 (no horizontal overflow, seven images loaded, mobile menu opened) and desktop/mobile screenshots were
-captured in-session. Authenticated flows, integration tests and full E2E were not run: no approved authenticated test
-session or local Supabase stack was available. Do not infer integration or production success from the unit tests or
-build. Real confirmation email delivery and the reported public DNS issue remain unverified.
+Final verification on 2026-12-11 (Devin, isolated local Supabase stack): unit 54 ✅; integration 41 ✅ (including
+furniture, reserved-usage cap, mixed units and live Gemini); E2E 12 ✅ (bag transaction, auth, AI fallback, role guard ×
+desktop + Pixel 7); furniture E2E ✅; live-Gemini browser E2E ✅; typecheck, lint and production build ✅. Details and
+the defects fixed are in `PROJECT_STATUS.md`.
 
-Continue in this order:
+How to rerun:
+- `supabase start && supabase db reset`, then `npm run test:integration`.
+- `npx playwright test` runs desktop + mobile on port 5174 and furniture (flag on) on port 5175.
+- `E2E_LIVE_GEMINI=1 npx playwright test --project=desktop -g "live Gemini"` calls the real Gemini API locally.
 
-1. Review the remote feature-branch diff and this handover. The recorded unit tests, typecheck, lint and production
-   build passed; authenticated browser, integration and full E2E tests remain outstanding.
-2. With an approved isolated local stack, run RLS/RPC and transaction integration tests; do not run against live data.
-3. Ask the owner to review the branch and screenshots before any merge or deployment. Do not alter cloud settings or
-   activate furniture without explicit approval.
-4. Diagnose production DNS with timestamped system, Google DNS and Cloudflare DNS responses for both the permanent
-   domain and latest Vercel deployment URL; compare HTTPS/static-file reachability and protection behavior. Report
-   evidence and request approval before changing hosted configuration.
+Awaiting one owner approval (see `docs/DEPLOYMENT.md`): merge to `main`; hosted furniture migrations + function
+deployment; furniture flag; duplicate Vercel project cleanup. Real confirmation-email delivery is untested.

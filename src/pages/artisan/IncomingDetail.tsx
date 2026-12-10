@@ -59,7 +59,7 @@ export default function IncomingDetail() {
     ['Product', request.product ?? 'Not set'],
     ['Quantity', String(request.quantity ?? 'Not set')],
     ['Dimensions', request.dimensions ?? 'Not set'],
-    ...(furnitureFeatureEnabled && request.request_type === 'repair' ? [['Existing item for repair', request.existing_item_available ? 'Confirmed available' : 'Not confirmed'] as [string, string]] : []),
+    ...(furnitureFeatureEnabled && request.request_type === 'repair' && request.product_category === 'furniture' ? [['Existing item for repair', request.existing_item_available ? 'Confirmed available' : 'Not confirmed'] as [string, string]] : []),
     ['Colour', request.colour ?? 'Not set'],
     ['Materials', request.required_materials.join(', ') || 'Not set'],
     ...(furnitureFeatureEnabled && request.product_category === 'furniture' ? [['Furniture skills', (request.required_specialties ?? []).join(', ').replace(/_/g, ' ') || 'No specific skill requested'] as [string, string]] : []),
