@@ -41,6 +41,7 @@ async function loadCustomerDashboard(userId: string) {
         .select('id, request_id, workshop_id, total_price_ugx, expected_completion_date, created_at')
         .in('request_id', openRequestIds)
         .eq('status', 'submitted')
+        .gte('valid_until', new Date().toISOString().slice(0, 10))
         .order('created_at', { ascending: false })
         .then(check)
       : Promise.resolve([]),
