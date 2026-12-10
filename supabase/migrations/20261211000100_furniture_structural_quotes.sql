@@ -23,3 +23,21 @@ revoke all on function public._guard_furniture_structural_material() from public
 drop trigger if exists quotation_materials_furniture_structural on public.quotation_materials;
 create trigger quotation_materials_furniture_structural before insert or update on public.quotation_materials
   for each row execute function public._guard_furniture_structural_material();
+
+-- Structural suitability cannot be withdrawn while the material is reserved or offered in a live quotation.
+create or replace function public._guard_structural_suitability_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.structural_suitable and not new.structural_suitable and (old.quantity_reserved > 0 or exists (
+       select 1 from public.quotation_materials qm join public.quotations q on q.id = qm.quotation_id
+        where qm.material_id = old.id and q.status = 'submitted' and q.valid_until >= current_date)) then
+    raise exception 'Structural suitability cannot be removed while this material is reserved or quoted' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+revoke all on function public._guard_structural_suitability_change() from public, anon, authenticated;
+
+drop trigger if exists materials_structural_suitability_guard on public.materials;
+create trigger materials_structural_suitability_guard before update of structural_suitable on public.materials
+  for each row execute function public._guard_structural_suitability_change();

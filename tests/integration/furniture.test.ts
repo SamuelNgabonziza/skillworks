@@ -87,6 +87,9 @@ describe('furniture: reclaimed timber dining table', () => {
     }))
     expect(quote.error).toBeNull()
 
+    // The provider cannot withdraw structural suitability while the timber is quoted.
+    const revoke = await shop.artisan.client.from('materials').update({ structural_suitable: false }).eq('id', shop.structural.id)
+    expect(revoke.error?.message).toMatch(/Structural suitability cannot be removed/)
     const order = await customer.client.rpc('accept_quotation', { p_quotation_id: quote.data!.id })
     expect(order.error).toBeNull()
     const id = order.data!.id
