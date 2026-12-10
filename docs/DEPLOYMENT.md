@@ -1,6 +1,68 @@
 # SkillWorks — Deployment
 
-Nothing in this document has been executed against Vercel. Deployment and merging into `main` require the owner's approval.
+Deployment and merging into `main` require the owner's approval. This document distinguishes repository-verified settings from owner-reported production state.
+
+## Current production status (verified 2026-12-11, read-only)
+
+| Check | `skillworksfortisa.vercel.app` (canonical) | `skillworks-xi.vercel.app` (duplicate) |
+| --- | --- | --- |
+| DNS (Google 8.8.8.8, Cloudflare 1.1.1.1, Quad9 9.9.9.9) | Resolves on all three (Vercel anycast) | Resolves on all three |
+| HTTPS `/`, `/app/requests`, Google verification file | 200 (HTTP → HTTPS 308) | 200 |
+| `robots.txt` | 200, with `Sitemap:` line | 200, no `Sitemap:` line |
+| `sitemap.xml` | 200 | 404 |
+| Canonical link | `https://skillworksfortisa.vercel.app/` | missing |
+| JavaScript bundle | `index-B465RVZJ.js` | same bundle |
+
+Both projects build the same `main` commit. The duplicate was built without `PUBLIC_SITE_URL`, so it has no canonical
+or sitemap.
+
+### Mobile `DNS_PROBE_FINISHED_NXDOMAIN` (investigated 2026-12-11)
+Owner evidence: the site loads on a PC; an Android phone on its default (carrier) DNS gets
+`DNS_PROBE_FINISHED_NXDOMAIN`; setting Android Private DNS to `dns.google` fixes it immediately.
+
+Measured from outside the affected network:
+- `vercel.app` is served by Vercel's authoritative servers `ns1–ns4.vercel-dns-3.com`. All four return two A
+  records for `skillworksfortisa.vercel.app` (TTL 300). There is no AAAA record, as for all `*.vercel.app` names.
+  `vercel.app` is not DNSSEC-signed (no DS record), so validation failures are ruled out.
+- 14 public resolvers (Google, Cloudflare including filtered 1.1.1.2/1.1.1.3, Quad9, OpenDNS incl. FamilyShield,
+  AdGuard, CleanBrowsing, Control D, Level3, Verisign, Yandex) answer NOERROR with Vercel addresses.
+- The authoritative servers also answer correctly for EDNS client subnets in several African/Ugandan address blocks.
+- SOA: negative-cache value 86,400 s, SOA TTL 900 s. A standards-compliant resolver keeps a "name does not exist"
+  answer for at most 15 minutes; a resolver that uses the SOA minimum can keep it for up to 24 hours.
+
+Conclusion: the authoritative records and the Vercel domain assignment are correct. The failure is in the mobile
+carrier's recursive resolver (a stale negative cache or carrier-side filtering of the name or of `vercel.app`). No
+Vercel project or DNS setting controls how a carrier resolves a `*.vercel.app` name, so there is nothing to change in
+Vercel for this address.
+
+Owner-side next steps (no change to the production address):
+1. On the phone with default DNS, open in Chrome incognito: `https://skillworks-xi.vercel.app`,
+   `https://vercel.com` and `https://nextjs.org`. If every Vercel-hosted site fails, the carrier is filtering Vercel;
+   if only `skillworksfortisa` fails, the carrier holds a stale cached answer.
+2. Toggle airplane mode for 10 seconds to clear the phone's own DNS cache and retry.
+3. Connect the PC to the phone's mobile hotspot, then run `nslookup skillworksfortisa.vercel.app` and
+   `nslookup skillworksfortisa.vercel.app 8.8.8.8`. Then download Vercel's debug script
+   (`https://github.com/vercel-support/vercel-connect-debug`, file `vercel-debug.ps1`), read it, and run it from
+   PowerShell: `.\vercel-debug.ps1 | tee vercel-debug.txt`.
+4. Send `vercel-debug.txt`, the carrier name, the time (EAT) and the site URL to Vercel Support
+   (vercel.com/help). Report the `nslookup` output to the carrier's support as a DNS fault.
+5. If the carrier filters `vercel.app` or does not fix its resolver, the Vercel-side remedy is a custom domain added to
+   the same project. It needs a domain purchase (owner approval), Supabase Auth redirect and Search Console updates, and
+   `skillworksfortisa.vercel.app` stays working.
+
+Supabase Auth (read-only check): site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes
+`https://skillworksfortisa.vercel.app/**` and `localhost:5173`; email confirmation on. No hosted setting was changed.
+
+### Owner-side Vercel consolidation (no deletion, no new project)
+1. Canonical project (serves `skillworksfortisa.vercel.app`) → Settings → Environment Variables → Production: confirm
+   `PUBLIC_SITE_URL=https://skillworksfortisa.vercel.app`, `VITE_FURNITURE_FEATURE_ENABLED=false`,
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Settings → Git: repository `SamuelNgabonziza/skillworks`,
+   production branch `main`. Leave the domain, Search Console file and robots/sitemap as they are.
+2. Duplicate project (serves `skillworks-xi.vercel.app`) → Settings → Git → **Disconnect**. It keeps its last
+   deployment but stops rebuilding on every push to `main`. Do not delete the project.
+3. Optional: duplicate project → Settings → Deployment Protection → enable Vercel Authentication, so only signed-in
+   team members can open it and search engines see a single public site.
+4. Do not add `skillworks-xi.vercel.app` to Supabase redirect URLs or Search Console.
 
 ## Refinement Phase 1 database migration (hosted application reported)
 
@@ -22,41 +84,42 @@ Do not use `supabase db reset` to apply migrations; it resets local database dat
 npx supabase migration list --project-ref pnppdridnghzakkmebzw
 ```
 
-## Refinement 02 furniture migration (prepared locally; not applied)
+## Furniture release (hosted backend applied 2026-12-11)
 
-`supabase/migrations/20261210000200_furniture_support.sql` adds the furniture category, explicit repair-item
-confirmation, workshop furniture skills/dimension limits, provider-confirmed structural suitability for recovered
-wood, and type/unit-aware completed impact breakdowns. Environmental baselines are compared only for the same material
-type and unit; a unit-level reduction is withheld if any material type in that unit lacks a comparable baseline.
-Cross-order aggregate reductions are also withheld when any included order lacks a comparable baseline.
-It backfills historical product categories and material breakdowns from existing requests and usage records where
-available. It does not convert units or change demo data.
+`20261210000200_furniture_support.sql` and `20261211000100_furniture_structural_quotes.sql` are applied to the
+hosted project, and `extract-requirements` v7 / `match-request` v5 are deployed. A full backup was taken first and
+kept outside the repository.
 
-The local Supabase stack must be running to test this migration locally. Do not reset the database. After local
-verification and explicit owner approval, deploy the schema first, then the updated Edge Functions:
+### Owner: enable furniture in Vercel (after `main` is deployed)
+1. Vercel dashboard → project **skillworksfortisa** → **Settings** → **Environment Variables**.
+2. Edit `VITE_FURNITURE_FEATURE_ENABLED`, or add it if missing. Set the value to `true`, tick only **Production**,
+   then **Save**.
+3. **Deployments** → the latest Production deployment (from `main`) → **⋯** → **Redeploy**. Leave
+   "Use existing Build Cache" unticked, because `VITE_` values are compiled into the bundle.
+4. When it shows **Ready**, open `https://skillworksfortisa.vercel.app/app` and check that **Furniture** is selectable
+   under New request.
+5. To turn furniture off again: set the value to `false` and redeploy the same way.
 
-```powershell
-npx supabase link --project-ref pnppdridnghzakkmebzw
-npx supabase db push --dry-run --project-ref pnppdridnghzakkmebzw
-# Confirm the dry run lists only 20261210000200_furniture_support.sql.
-npx supabase db push --project-ref pnppdridnghzakkmebzw
-npx supabase functions deploy extract-requirements --project-ref pnppdridnghzakkmebzw
-npx supabase functions deploy match-request --project-ref pnppdridnghzakkmebzw
-```
-
-These are instructions only; no hosted migration or function deployment has been run for Refinement 02. Do not
-deploy the functions before the schema migration. No Gemini secret change is needed; keep the existing
-`GEMINI_API_KEY`, primary model and fallback model unchanged.
+### Rollback
+- **Frontend:** Vercel → Deployments → previous Production deployment → **⋯** → **Promote to Production**
+  (instant rollback). Alternatively, set the furniture flag to `false` and redeploy.
+- **Edge Functions:** redeploy the previous versions (`extract-requirements` v6, `match-request` v4). Their
+  downloaded sources were kept outside the repository with the backup.
+- **Database:** the migrations are additive. The `furniture` enum value and new columns are ignored by the earlier
+  frontend and functions. If needed, restore the earlier definitions of `confirm_request` and
+  `confirm_order_completion` from their previous migrations, or restore data from the pre-release backup.
 
 ## Hosted Supabase (project `pnppdridnghzakkmebzw`)
 Already applied from this branch:
-- Migrations `20261209000100` … `20261209000750` and `20261210000100` (the owner reports local/remote histories match).
-- Edge Functions `extract-requirements` and `match-request` (`supabase functions deploy --remote --yes --use-api`).
-- Existing Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL`; `GEMINI_FALLBACK_MODEL` is not yet configured.
-- Auth: email confirmation **on**; site URL `http://localhost:5173`; redirect allow-list includes `localhost:5173` and the Devin preview URL `https://skillworks-hosted-supabase--700fr1b1.preview.devinapps.com/**`.
+- Migrations `20261209000100` … `20261211000100` (local/remote histories match, verified 2026-12-11).
+- Edge Functions `extract-requirements` v7 and `match-request` v5 (`supabase functions deploy --remote --yes --use-api`).
+- Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` are configured.
+- Auth: email confirmation **on**; site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes the production origin, `localhost:5173` and an old Devin preview URL.
 - Confirmed demo accounts and the demo workshop (`npm run seed:demo`, see below).
 
 ### Gemini extraction retries and fallback
+
+Deployed: `extract-requirements` v7 (2026-12-11) contains this retry/fallback code and furniture-aware extraction.
 
 The function retries Gemini HTTP 503 responses twice (three attempts per model total) with exponential backoff and jitter. If the primary still returns 503, it tries the configured fallback, also with at most three attempts. Other HTTP statuses are not retried or routed to the fallback. The customer receives a safe manual-entry message; provider error details remain in Edge Function logs.
 
@@ -73,12 +136,13 @@ supabase functions deploy extract-requirements --use-api
 
 Keep the existing `GEMINI_API_KEY` secret unchanged. Do not put it in Vercel, the frontend environment, or command history. The `supabase secrets set` command above writes only the model identifiers; deploy only after approval.
 
-## Early Vercel release preparation (not deployed)
+## Early Vercel release preparation (historical)
 
-No Vercel project or deployment has been created. The stable release branch is `release/skillworks-early-public`,
-based on the original PR #1 head (`135db7a`). PR #1 remains open and unchanged; the release branch is separate and is
-not merged into `main`. Stage only the reviewed release files. Never add `.env.local` or any other local environment
-file.
+The original stable release branch is `release/skillworks-early-public`, based on the original PR #1 head (`135db7a`).
+PR #1 remains open and unchanged. This historical release note is superseded by the owner-reported production
+deployment above. The current UI refinement branch is `feat/refinement-03b-customer-journey`, based on `main` at
+`c8771e1`; the refinement branch is preserved for remote review and has not been deployed. Production deployment
+remains connected to `main`. Never add `.env.local` or any other local environment file.
 
 ### Release boundary
 
@@ -89,15 +153,15 @@ file.
   updated Edge Functions and the furniture workflows have been locally verified and approved for deployment.
 - The pending furniture migration and Edge Functions are not required for this early release and must not be applied
   or deployed as part of the Vercel build.
-- No production URL has been confirmed. Do not invent a Vercel domain or a Search Console verification token.
+- The production URL is owner-provided as `https://skillworksfortisa.vercel.app/`. Do not replace it or invent a new domain or verification token.
 
 ### Vercel project settings
 
 After the owner approves a reviewed GitHub release:
 
-1. Import `SamuelNgabonziza/skillworks` in Vercel. Use the repository root (`./` / default), **Vite** framework preset,
-   `npm ci` install command, `npm run build` build command and `dist` output directory. These values are also in
-   `vercel.json`.
+1. Use the existing Vercel project connected to `SamuelNgabonziza/skillworks`; do not import a new project. Verify
+   the repository root (`./` / default), **Vite** framework preset, `npm ci` install command, `npm run build` build
+   command and `dist` output directory against `vercel.json` without changing working settings unnecessarily.
 2. Set these environment variables for Production and Preview:
 
    | Name | Value | Browser-visible |
@@ -110,16 +174,14 @@ After the owner approves a reviewed GitHub release:
    `GEMINI_API_KEY`, a service-role key or the database password to Vercel or any `VITE_` variable.
 3. Use `main` as Vercel's Production Branch only after the owner has reviewed and merged the approved release PR.
    Keep feature-branch deployments as Previews; do not make an unreviewed feature branch the production branch.
-4. Once Vercel assigns and the owner confirms the actual production domain, add the non-secret build variable
-   `PUBLIC_SITE_URL` with that HTTPS origin in Vercel's **Production** environment. Do not include a path, query or
-   fragment. The build then adds the homepage canonical URL, absolute Open Graph image URL and a homepage-only
-   `sitemap.xml`, and adds the sitemap URL to `robots.txt`. If the origin is not configured, no canonical URL or
-   sitemap is emitted.
-5. Supabase Auth redirect URLs are not changed by this preparation. The existing hosted configuration recorded above
-   uses `http://localhost:5173` and the Devin preview URL. After the Vercel domain is assigned, the owner must set
-   **Site URL** to the confirmed production origin and add `https://<confirmed-production-domain>/**` to **Redirect
-   URLs**. If testing Vercel Previews with auth/email confirmation, add the exact assigned Preview origin as
-   `https://<confirmed-preview-domain>/**`; do not guess a Vercel team or project domain.
+4. Inspect the existing `PUBLIC_SITE_URL` value before changing it. It should be the owner-confirmed HTTPS origin
+   `https://skillworksfortisa.vercel.app` (no path, query or fragment) so the build emits the canonical homepage,
+   absolute Open Graph image and homepage-only `sitemap.xml`, and adds the sitemap URL to `robots.txt`. Do not
+   overwrite existing Vercel settings without approval.
+5. Supabase Auth URLs were not re-verified in this session. Earlier repository notes list `http://localhost:5173`
+   and a Devin preview URL, but those may be historical. Inspect the current Auth Site URL and Redirect URLs before
+   changing them. Preserve the production URL `https://skillworksfortisa.vercel.app/**` if already configured; add
+   only owner-approved exact Preview origins.
 
 ### Routing, indexing and Google verification
 
@@ -129,9 +191,8 @@ After the owner approves a reviewed GitHub release:
 - `/app` routes, sign-in and registration return `X-Robots-Tag: noindex, nofollow`; the client also applies a
   route-aware `noindex` meta tag. The authenticated route guard remains in place. `robots.txt` allows crawling so
   crawlers can observe those noindex headers; private paths are never included in the sitemap.
-- When Google Search Console provides a verification file, place that exact file at the root of `public/` (for
-  example, `public/google<owner-provided-token>.html`) before the approved build. Vercel serves it at the matching
-  root URL. No token is included or fabricated here.
+- The existing Google verification file is `public/google392a2f92cee123b2.html`; preserve its exact contents and
+  root path. Never replace it with an invented token.
 - Verify the public homepage, `/signin`, `/register`, a direct `/app` URL, image/font files, `robots.txt`, the
   sitemap (only when the real URL is configured), and the owner-provided verification file after deployment.
   Confirm private URLs redirect to sign-in when logged out and retain the noindex response header.

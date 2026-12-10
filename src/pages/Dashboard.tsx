@@ -8,6 +8,7 @@ import { Alert, Card, EmptyState, PageHeader, Spinner } from '../components/ui.t
 import { formatPercent, formatQuantity, formatUGX } from '../utils/format.ts'
 import { summarizeImpactRecords, type ImpactGroupSummary } from '../domain/outcomes.ts'
 import { furnitureFeatureEnabled } from '../config/features.ts'
+import { CustomerDashboard } from './customer/CustomerDashboard.tsx'
 
 const ACTIVE = ['pending_acceptance', 'accepted', 'in_progress', 'ready_for_confirmation'] as const
 
@@ -49,19 +50,30 @@ function Stat({ icon, label, value, note, to }: { icon: ReactNode; label: string
 
 export function Dashboard() {
   const { profile } = useAuth()
-  const { data, error, loading } = useLoader(() => loadDashboard(profile!.role, profile!.id), [profile?.id])
   if (!profile) return null
+  return profile.role === 'customer' ? <CustomerDashboard /> : <ProviderDashboard />
+}
+
+function ProviderDashboard() {
+  const { profile } = useAuth()
+  if (!profile) return null
+  const { data, error, loading } = useLoader(() => loadDashboard(profile!.role, profile!.id), [profile?.id])
   const isArtisan = profile.role === 'artisan'
   return (
     <>
       <PageHeader
         title={`Welcome, ${profile.full_name}`}
-        description={isArtisan ? 'Manage your workshop, materials, quotations and orders.' : 'Request repairs or production and track your orders.'}
-        actions={!isArtisan && (
-          <Link to="/app/requests/new" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-semibold text-white hover:bg-action-dark">
-            <PlusCircle className="h-4 w-4" aria-hidden /> New request
-          </Link>
-        )}
+        description="Manage your workshop, materials, quotations and orders."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/app/incoming" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-semibold text-white hover:bg-action-dark">
+              <Inbox className="h-4 w-4" aria-hidden /> Incoming requests
+            </Link>
+            <Link to="/app/workshop" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-forest hover:bg-slate-50">
+              <Store className="h-4 w-4" aria-hidden /> Workshop & materials
+            </Link>
+          </div>
+        }
       />
       {error && <Alert kind="error">{error}</Alert>}
       {loading && !data ? <Spinner /> : data && (

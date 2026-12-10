@@ -23,7 +23,7 @@ export function requirementProblems(v: RequirementFields): string[] {
   if (!v.quantity || v.quantity < 1) problems.push('Enter a quantity of at least 1')
   if (v.budget_is_mandatory && !v.budget_ugx) problems.push('Enter the budget or make it optional')
   if (!furnitureFeatureEnabled && v.product_category === 'furniture') problems.push('Furniture requests are not available in this release')
-  if (furnitureFeatureEnabled && v.request_type === 'repair' && !v.existing_item_available) problems.push('Confirm that the existing item is available for repair')
+  if (furnitureFeatureEnabled && v.request_type === 'repair' && v.product_category === 'furniture' && !v.existing_item_available) problems.push('Confirm that the existing item is available for repair')
   if (furnitureFeatureEnabled && v.product_category === 'furniture' && !parseFurnitureDimensionsCm(v.dimensions))
     problems.push('Enter furniture length, width and height with explicit units')
   return problems
@@ -55,6 +55,9 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
       <Field label="Quantity" htmlFor="rq-quantity">
         <Input id="rq-quantity" type="number" min={1} value={value.quantity ?? ''} onChange={(e) => set('quantity', int(e.target.value))} />
       </Field>
+      <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:col-span-2">
+        <summary className="cursor-pointer py-1 text-sm font-semibold text-forest">More details: dimensions, materials, budget and timing</summary>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
       <Field
         label="Dimensions"
         htmlFor="rq-dimensions"
@@ -118,7 +121,7 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
           </div>
         </fieldset>
       )}
-      {furnitureFeatureEnabled && value.request_type === 'repair' && (
+      {furnitureFeatureEnabled && value.request_type === 'repair' && value.product_category === 'furniture' && (
         <label className="flex items-start gap-2 text-sm text-ink sm:col-span-2">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-action)]" checked={value.existing_item_available} onChange={(e) => set('existing_item_available', e.target.checked)} />
           I have the item available for repair
@@ -129,6 +132,8 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
           <Textarea id="rq-special" value={value.special_requirements ?? ''} onChange={(e) => set('special_requirements', text(e.target.value))} />
         </Field>
       </div>
+        </div>
+      </details>
     </fieldset>
   )
 }

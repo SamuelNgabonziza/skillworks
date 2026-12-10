@@ -233,7 +233,7 @@ export function matchRequest(req: MatchRequest, workshops: MatchWorkshop[], toda
     if (!w.is_accepting_orders) common.push('Workshop is not accepting orders')
     if (!req.product_category || !req.quantity) common.push('Request is missing a product category or quantity')
     if (!cap) common.push(`No ${service} capability for ${req.product_category ?? 'this product'}`)
-    if (service === 'repair' && !req.existing_item_available)
+    if (service === 'repair' && req.product_category === 'furniture' && !req.existing_item_available)
       common.push('Confirm an existing item is available before matching a repair')
     if (req.product_category === 'furniture') {
       const requestedDimensions = parseFurnitureDimensionsCm(req.dimensions)

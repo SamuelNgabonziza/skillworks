@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { welcomeHeading } from './helpers.ts'
 
 const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 
@@ -21,10 +22,10 @@ for (const role of ['customer', 'artisan'] as const) {
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Create account' }).click()
-    await expect(page.getByRole('heading', { name: `Welcome, E2E ${role}` })).toBeVisible()
+    await expect(welcomeHeading(page, `E2E ${role}`)).toBeVisible()
 
     await page.reload()
-    await expect(page.getByRole('heading', { name: `Welcome, E2E ${role}` })).toBeVisible()
+    await expect(welcomeHeading(page, `E2E ${role}`)).toBeVisible()
 
     const menu = page.getByRole('button', { name: 'Open menu' })
     if (await menu.isVisible()) await menu.click()
@@ -36,6 +37,6 @@ for (const role of ['customer', 'artisan'] as const) {
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('heading', { name: `Welcome, E2E ${role}` })).toBeVisible()
+    await expect(welcomeHeading(page, `E2E ${role}`)).toBeVisible()
   })
 }

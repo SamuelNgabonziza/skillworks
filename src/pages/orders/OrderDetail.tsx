@@ -5,10 +5,11 @@ import { useAuth } from '../../services/auth.tsx'
 import { supabase } from '../../services/supabase.ts'
 import { check, checkMaybe, displayNames, errorMessage, useLoader } from '../../services/api.ts'
 import { Alert, Badge, Button, Card, Field, Input, PageHeader, Select, Spinner } from '../../components/ui.tsx'
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { OrderStatus, RouteBadge, orderLabels } from '../../components/status.tsx'
 import { ImpactPanel } from '../../components/ImpactPanel.tsx'
 import type { Database } from '../../types/database.types.ts'
-import type { Material, Order, Quotation, QuotationMaterial } from '../../types/app.ts'
+import type { Material, MaterialUsage, Order, Quotation, QuotationMaterial } from '../../types/app.ts'
 import { cx } from '../../components/ui.tsx'
 import { formatDate, formatQuantity, formatUGX } from '../../utils/format.ts'
 import { findOverReservedUsage, reservedQuantitiesByMaterial } from '../../domain/materialUsage.ts'
@@ -40,6 +41,7 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [note, setNote] = useState('')
+  const [confirmation, setConfirmation] = useState<{ title: string; description: string; confirmLabel: string; action: () => Promise<void> } | null>(null)
   const actionInFlight = useRef(false)
   if (loading && !data) return <Spinner />
   if (error && !data) return <Alert kind="error" title="Order unavailable">{error}</Alert>
@@ -48,9 +50,8 @@ export default function OrderDetail() {
   const snapshot = order.quotation_snapshot as unknown as Snapshot
   const q = snapshot.quotation
 
-  async function act(label: string, fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>, confirmText?: string) {
+  async function act(label: string, fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>) {
     if (actionInFlight.current) return
-    if (confirmText && !window.confirm(confirmText)) return
     actionInFlight.current = true
     setBusy(label)
     setActionError(null)
@@ -58,12 +59,22 @@ export default function OrderDetail() {
       check(await fn())
       setNote('')
       await reload()
+      setConfirmation(null)
     } catch (e) {
       setActionError(errorMessage(e))
     } finally {
       actionInFlight.current = false
       setBusy(null)
     }
+  }
+  function askToAct(
+    label: string,
+    title: string,
+    description: string,
+    confirmLabel: string,
+    fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>,
+  ) {
+    setConfirmation({ title, description, confirmLabel, action: () => act(label, fn) })
   }
   const noteArg = note.trim() || undefined
   const materialFreeRepair = q.route === 'repair' && !snapshot.materials.some((m) => m.material_id)
@@ -73,13 +84,13 @@ export default function OrderDetail() {
     <>
       {order.status === 'pending_acceptance' && (
         <>
-          <Button onClick={() => act('accept', () => supabase.rpc('respond_to_order', { p_order_id: id, p_accept: true, p_note: noteArg }))} loading={busy === 'accept'} disabled={busy !== null}><Check className="h-4 w-4" aria-hidden /> Accept order</Button>
-          <Button variant="danger" onClick={() => act('decline', () => supabase.rpc('respond_to_order', { p_order_id: id, p_accept: false, p_note: noteArg }), 'Decline this order? Reserved materials will be released.')} loading={busy === 'decline'} disabled={busy !== null}><X className="h-4 w-4" aria-hidden /> Decline</Button>
+          <Button onClick={() => askToAct('accept', 'Accept this order?', 'Confirm that you can complete this work. The reserved materials will remain assigned to this order.', 'Accept order', () => supabase.rpc('respond_to_order', { p_order_id: id, p_accept: true, p_note: noteArg }))} disabled={busy !== null}><Check className="h-4 w-4" aria-hidden /> Accept order</Button>
+          <Button variant="danger" onClick={() => askToAct('decline', 'Decline this order?', 'The order will be cancelled and reserved materials will be released.', 'Decline order', () => supabase.rpc('respond_to_order', { p_order_id: id, p_accept: false, p_note: noteArg }))} disabled={busy !== null}><X className="h-4 w-4" aria-hidden /> Decline</Button>
         </>
       )}
-      {order.status === 'accepted' && <Button onClick={() => act('start', () => supabase.rpc('start_order', { p_order_id: id, p_note: noteArg }))} loading={busy === 'start'} disabled={busy !== null}><Play className="h-4 w-4" aria-hidden /> Start work</Button>}
+      {order.status === 'accepted' && <Button onClick={() => askToAct('start', 'Start this order?', 'This records that work has begun. Customer cancellation will no longer be available.', 'Start work', () => supabase.rpc('start_order', { p_order_id: id, p_note: noteArg }))} disabled={busy !== null}><Play className="h-4 w-4" aria-hidden /> Start work</Button>}
       {order.status === 'in_progress' && (
-        <Button onClick={() => act('ready', () => supabase.rpc('mark_order_ready', { p_order_id: id, p_note: noteArg }))} loading={busy === 'ready'} disabled={busy !== null || usageMissing} title={usageMissing ? 'Record the materials used first' : undefined}>
+        <Button onClick={() => askToAct('ready', 'Mark this order ready?', 'The customer will be asked to review the finished work and confirm completion.', 'Mark ready', () => supabase.rpc('mark_order_ready', { p_order_id: id, p_note: noteArg }))} disabled={busy !== null || usageMissing} title={usageMissing ? 'Record the materials used first' : undefined}>
           <ClipboardCheck className="h-4 w-4" aria-hidden /> Mark ready for customer
         </Button>
       )}
@@ -88,12 +99,12 @@ export default function OrderDetail() {
   const customerActions = !isArtisan && (
     <>
       {order.status === 'ready_for_confirmation' && (
-        <Button onClick={() => act('complete', () => supabase.rpc('confirm_order_completion', { p_order_id: id }), 'Confirm you have received the finished order? This records the final outcome.')} loading={busy === 'complete'} disabled={busy !== null}>
+        <Button onClick={() => askToAct('complete', 'Confirm order completion?', 'Confirm that you received the finished order. This records the final material and financial outcome.', 'Confirm completion', () => supabase.rpc('confirm_order_completion', { p_order_id: id }))} disabled={busy !== null}>
           <CheckCircle2 className="h-4 w-4" aria-hidden /> Confirm completion
         </Button>
       )}
       {(order.status === 'pending_acceptance' || order.status === 'accepted') && (
-        <Button variant="danger" onClick={() => act('cancel', () => supabase.rpc('cancel_order', { p_order_id: id, p_note: noteArg }), 'Cancel this order? The request will reopen for other quotations.')} loading={busy === 'cancel'} disabled={busy !== null}>
+        <Button variant="danger" onClick={() => askToAct('cancel', 'Cancel this order?', 'The request will reopen so you can consider other quotations.', 'Cancel order', () => supabase.rpc('cancel_order', { p_order_id: id, p_note: noteArg }))} disabled={busy !== null}>
           <X className="h-4 w-4" aria-hidden /> Cancel order
         </Button>
       )}
@@ -112,6 +123,8 @@ export default function OrderDetail() {
         {actionError && <Alert kind="error">{actionError}</Alert>}
         <Stepper status={order.status} />
 
+        {isArtisan && order.status === 'in_progress' && <UsageForm orderId={id} snapshot={snapshot} materials={data.materials} usage={data.usage} onSaved={reload} />}
+
         {hasActions && (
           <Card>
             <h2 className="mb-3 text-lg font-semibold text-ink">Next step</h2>
@@ -124,8 +137,6 @@ export default function OrderDetail() {
         )}
 
         {data.impact && <ImpactPanel impact={data.impact} />}
-
-        {isArtisan && order.status === 'in_progress' && <UsageForm orderId={id} snapshot={snapshot} materials={data.materials} onSaved={reload} />}
 
         <div className="grid gap-5 lg:grid-cols-2">
           <Card>
@@ -176,6 +187,15 @@ export default function OrderDetail() {
         </Card>
         <Link to="/app/orders" className="text-sm font-semibold text-forest hover:underline">← All orders</Link>
       </div>
+      <ConfirmDialog
+        open={confirmation !== null}
+        title={confirmation?.title ?? ''}
+        description={confirmation?.description ?? ''}
+        confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
+        busy={busy !== null}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={() => { if (confirmation) void confirmation.action().finally(() => setConfirmation(null)) }}
+      />
     </>
   )
 }
@@ -214,12 +234,16 @@ function Stepper({ status }: { status: Enums['order_status'] }) {
 
 type UsageLine = { key: number; material_id: string; material_type: string; condition: Enums['material_condition']; unit: Enums['material_unit']; quantity: string }
 
-function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string; snapshot: Snapshot; materials: Material[]; onSaved: () => Promise<void> }) {
+function UsageForm({ orderId, snapshot, materials, usage, onSaved }: { orderId: string; snapshot: Snapshot; materials: Material[]; usage: MaterialUsage[]; onSaved: () => Promise<void> }) {
+  // Start from the saved record when one exists, otherwise from the quoted (reserved) quantities.
+  const recorded = usage.map((u) => ({ material_id: u.material_id ?? '', material_type: u.material_type, condition: u.condition, unit: u.unit, quantity: String(Number(u.quantity_used)) }))
   const [lines, setLines] = useState<UsageLine[]>(() =>
-    snapshot.materials.map((m, i) => ({ key: i, material_id: m.material_id ?? '', material_type: m.material_type, condition: m.condition, unit: m.unit, quantity: String(Number(m.quantity)) })),
+    (recorded.length > 0 ? recorded : snapshot.materials.map((m) => ({ material_id: m.material_id ?? '', material_type: m.material_type, condition: m.condition, unit: m.unit, quantity: String(Number(m.quantity)) })))
+      .map((line, i) => ({ key: i, ...line })),
   )
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
   const submissionInFlight = useRef(false)
   const reserved = reservedQuantitiesByMaterial(snapshot.materials)
   const overReserved = findOverReservedUsage(lines, snapshot.materials)
@@ -233,6 +257,15 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
     return Math.max(0, total - otherUsage)
   }
   const update = (key: number, patch: Partial<UsageLine>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)))
+  const unchanged = recorded.length > 0 && lines.length === recorded.length && lines.every((line) => {
+    const original = recorded[line.key]
+    return original !== undefined
+      && line.material_id === original.material_id
+      && line.material_type === original.material_type
+      && line.condition === original.condition
+      && line.unit === original.unit
+      && Number(line.quantity) === Number(original.quantity)
+  })
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -254,6 +287,7 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
           : { material_type: l.material_type.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'), condition: l.condition, unit: l.unit, quantity_used: Number(l.quantity) }))
       check(await supabase.rpc('record_material_usage', { p_order_id: orderId, p_items: items }))
       await onSaved()
+      setSaved(true)
     } catch (e2) {
       setErr(errorMessage(e2))
     } finally {
@@ -263,10 +297,31 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
   }
 
   const overReservedMaterial = overReserved && materials.find((material) => material.id === overReserved.materialId)
+  if (saved) {
+    return (
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-extrabold text-forest">Material use saved</h2><p className="text-sm text-slate-600">Your measured use is recorded for this order.</p></div>
+          <Button type="button" variant="secondary" onClick={() => setSaved(false)}>Edit material use</Button>
+        </div>
+      </Card>
+    )
+  }
   return (
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Hammer className="h-5 w-5 text-action" aria-hidden /> Record material use</h2>
       <p className="mb-4 text-sm text-slate-600">Enter what you actually measured. Inventory use cannot exceed the quantities reserved for this order. Saving replaces any earlier record.</p>
+      {reservedInventory.length > 0 && (
+        <div className="mb-4 rounded-xl bg-slate-50 p-3">
+          <p className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-600">Reserved vs. entered</p>
+          <ul className="space-y-1.5 text-sm">
+            {reservedInventory.map((material) => {
+              const used = lines.filter((line) => line.material_id === material.id).reduce((sum, line) => sum + (Number(line.quantity) > 0 ? Number(line.quantity) : 0), 0)
+              return <li key={material.id} className="flex flex-wrap justify-between gap-x-3"><span className="font-semibold">{material.name}</span><span>{formatQuantity(used, material.unit)} entered / {formatQuantity(reserved.get(material.id), material.unit)} reserved</span></li>
+            })}
+          </ul>
+        </div>
+      )}
       <form onSubmit={submit} className="flex flex-col gap-3">
         {err && <Alert kind="error">{err}</Alert>}
         {overReserved && <Alert kind="error">{overReservedMaterial?.name ?? 'Reserved material'}: {formatQuantity(overReserved.used, overReservedMaterial?.unit)} exceeds the {formatQuantity(overReserved.reserved, overReservedMaterial?.unit)} reserved for this order.</Alert>}
@@ -296,7 +351,7 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
         ))}
         <div className="flex flex-wrap justify-between gap-2">
           <Button type="button" variant="ghost" onClick={() => setLines([...lines, { key: Date.now(), material_id: '', material_type: '', condition: 'new', unit: 'kg', quantity: '' }])}><Plus className="h-4 w-4" aria-hidden /> Add material</Button>
-          <Button type="submit" loading={busy} disabled={Boolean(overReserved)}>Save material use</Button>
+          <Button type="submit" loading={busy} disabled={Boolean(overReserved) || unchanged}>Save material use</Button>
         </div>
       </form>
     </Card>

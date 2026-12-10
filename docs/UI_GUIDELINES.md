@@ -59,5 +59,29 @@
   completed repair records for repair counts. Do not invent conversions, tree/carbon/forest claims, or independently
   verified achievements.
 
-The future redesign of internal dashboard, quotation and order screens is a separate milestone. These guidelines do
-not authorize expanding the current 03A scope into those layouts.
+## Refinement 03B.1 + consolidated UI handover
+- The customer dashboard is implemented locally on `feat/refinement-03b-customer-journey`: prominent Make/Repair
+  actions, compact category photography, real customer requests/quotations/orders, clear empty states, and
+  customer-confirmed impact separated from demonstrations. Furniture remains a non-interactive “In testing” tile
+  while the release flag is off.
+- Request creation is a short guided flow with request type, supported category, natural-language description,
+  optional private reference image, AI extraction and manual continuation. AI suggestions remain drafts until
+  customer confirmation; a visible retry/fallback route remains available.
+- Requirement details beyond type/category/product/quantity are collapsed by default. Confirmed requirements collapse
+  into a summary and expose Edit only while the request is still editable; submitted quotations continue to lock them.
+- Request detail surfaces quotation availability before the requirement form. Quotes prioritize price, expected
+  completion, material mix, comparable evidence and location; material types/units are not combined. Methods,
+  assumptions and technical ranking details remain expandable. Preliminary matches are explicitly not offers.
+- Important request, quote and order decisions use the shared native accessible `<dialog>` confirmation pattern.
+  Order material recording sits before the ready action and compares reserved to entered quantities. Successful
+  material and quotation submissions collapse with feedback; alternative quote routes remain available.
+- The Service Provider dashboard now links directly to incoming work and workshop/inventory. Workshop profile and
+  inventory save buttons are disabled when unchanged. Existing capabilities, quotations, provider order lifecycle
+  and matching/inventory rules remain intact.
+- Verification, limitations, and the next developer's continuation steps are maintained in `PROJECT_STATUS.md` and
+  `docs/DEVIN_HANDOVER.md`. These screens are preserved on the review branch; no production deployment was made.
+
+Remaining follow-up: visually review the provider incoming/quotation and full order lifecycle screens on desktop and
+mobile; confirm page-level accessibility and browser behavior with an approved test account; and complete isolated
+database integration tests before enabling furniture. Do not treat these UI refinements as approval to deploy or to
+change hosted configuration.
