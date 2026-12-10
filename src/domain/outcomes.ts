@@ -2,6 +2,245 @@
 // authoritative SQL in confirm_order_completion(), which records outcomes from measured usage.
 import { daysBetween, deliveryScore, locationScore, NEUTRAL, round, weightedScore } from '../../supabase/functions/_shared/matching.ts'
 import type { Route, Unit } from '../../supabase/functions/_shared/matching.ts'
+import type { Json } from '../types/database.types.ts'
+
+export interface MaterialUnitTotal {
+  unit: Unit
+  new_qty: number
+  recovered_qty: number
+  baseline_new_qty: number | null
+  reduction_qty: number | null
+  reduction_pct: number | null
+}
+
+interface ImpactMaterialSource {
+  material_totals: Json | undefined
+  material_breakdown: Json | undefined
+  unit: Unit | null
+  actual_new_material_qty: number
+  recovered_material_qty: number
+  baseline_new_material_qty: number | null
+  new_material_reduction_qty: number | null
+  new_material_reduction_pct: number | null
+}
+
+export interface ImpactSummaryRecord extends ImpactMaterialSource {
+  is_demo: boolean
+  product_category: string | null
+  request_type: 'production' | 'repair'
+  customer_savings_ugx: number | null
+  artisan_proceeds_ugx: number
+  commission_ugx: number
+}
+
+export interface ImpactUnitSummary {
+  unit: Unit
+  new_qty: number
+  recovered_qty: number
+  baseline_new_qty: number | null
+  reduction_qty: number | null
+  comparable_orders: number
+  orders_with_unit: number
+  reduction_pct: number | null
+}
+
+export interface ImpactGroupSummary {
+  orders: number
+  completed_furniture_repairs: number
+  savings_ugx: number | null
+  savings_orders: number
+  proceeds_ugx: number | null
+  commission_ugx: number | null
+  units: ImpactUnitSummary[]
+  material_breakdown: MaterialBreakdownSummary[]
+}
+
+export interface MaterialBreakdown {
+  material_type: string
+  unit: Unit
+  new_qty: number
+  recovered_qty: number
+  baseline_new_qty: number | null
+  reduction_qty: number | null
+  reduction_pct: number | null
+}
+
+export interface MaterialBreakdownSummary extends MaterialBreakdown {
+  comparable_orders: number
+  orders_with_type: number
+}
+
+function isUnit(value: Json | undefined): value is Unit {
+  return value === 'kg' || value === 'm' || value === 'pieces'
+}
+
+function asNumber(value: Json | undefined): number | null {
+  if (typeof value !== 'number' && typeof value !== 'string') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+export function parseMaterialUnitTotals(value: Json | undefined): MaterialUnitTotal[] {
+  if (!Array.isArray(value)) return []
+  const totals: MaterialUnitTotal[] = []
+  for (const item of value) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item) || !isUnit(item.unit)) continue
+    const newQty = asNumber(item.new_qty)
+    const recoveredQty = asNumber(item.recovered_qty)
+    if (newQty === null || recoveredQty === null || newQty < 0 || recoveredQty < 0) continue
+    totals.push({
+      unit: item.unit,
+      new_qty: newQty,
+      recovered_qty: recoveredQty,
+      baseline_new_qty: asNumber(item.baseline_new_qty),
+      reduction_qty: asNumber(item.reduction_qty),
+      reduction_pct: asNumber(item.reduction_pct),
+    })
+  }
+  return totals
+}
+
+export function materialTotalsForImpact(record: ImpactMaterialSource): MaterialUnitTotal[] {
+  const totals = parseMaterialUnitTotals(record.material_totals)
+  if (totals.length || !record.unit) return totals
+  return [{
+    unit: record.unit,
+    new_qty: Number(record.actual_new_material_qty),
+    recovered_qty: Number(record.recovered_material_qty),
+    baseline_new_qty: record.baseline_new_material_qty === null ? null : Number(record.baseline_new_material_qty),
+    reduction_qty: record.new_material_reduction_qty === null ? null : Number(record.new_material_reduction_qty),
+    reduction_pct: record.new_material_reduction_pct === null ? null : Number(record.new_material_reduction_pct),
+  }]
+}
+
+export function parseMaterialBreakdown(value: Json | undefined): MaterialBreakdown[] {
+  if (!Array.isArray(value)) return []
+  const breakdown: MaterialBreakdown[] = []
+  for (const item of value) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) continue
+    const newQty = asNumber(item.new_qty)
+    const recoveredQty = asNumber(item.recovered_qty)
+    if (
+      typeof item.material_type !== 'string' || !item.material_type.trim() ||
+      !isUnit(item.unit) || newQty === null || newQty < 0 || recoveredQty === null || recoveredQty < 0
+    ) continue
+    breakdown.push({
+      material_type: item.material_type,
+      unit: item.unit,
+      new_qty: newQty,
+      recovered_qty: recoveredQty,
+      baseline_new_qty: asNumber(item.baseline_new_qty),
+      reduction_qty: asNumber(item.reduction_qty),
+      reduction_pct: asNumber(item.reduction_pct),
+    })
+  }
+  return breakdown
+}
+
+export function materialBreakdownForImpact(record: ImpactMaterialSource): MaterialBreakdown[] {
+  return parseMaterialBreakdown(record.material_breakdown)
+}
+
+function summarizeImpactGroup(records: ImpactSummaryRecord[]): ImpactGroupSummary {
+  const units = new Map<Unit, {
+    new_qty: number
+    recovered_qty: number
+    baseline_new_qty: number
+    reduction_qty: number
+    comparable_orders: number
+    orders_with_unit: number
+  }>()
+  const materialBreakdown = new Map<string, {
+    new_qty: number
+    recovered_qty: number
+    baseline_new_qty: number
+    reduction_qty: number
+    comparable_orders: number
+    orders_with_type: number
+  }>()
+  for (const record of records) {
+    for (const row of materialTotalsForImpact(record)) {
+      const current = units.get(row.unit) ?? {
+        new_qty: 0,
+        recovered_qty: 0,
+        baseline_new_qty: 0,
+        reduction_qty: 0,
+        comparable_orders: 0,
+        orders_with_unit: 0,
+      }
+      current.new_qty += row.new_qty
+      current.recovered_qty += row.recovered_qty
+      current.orders_with_unit++
+      if (row.baseline_new_qty !== null && row.reduction_qty !== null) {
+        current.baseline_new_qty += row.baseline_new_qty
+        current.reduction_qty += row.reduction_qty
+        current.comparable_orders++
+      }
+      units.set(row.unit, current)
+    }
+    for (const row of materialBreakdownForImpact(record)) {
+      const key = `${row.material_type}\u0000${row.unit}`
+      const current = materialBreakdown.get(key) ?? {
+        new_qty: 0,
+        recovered_qty: 0,
+        baseline_new_qty: 0,
+        reduction_qty: 0,
+        comparable_orders: 0,
+        orders_with_type: 0,
+      }
+      current.new_qty += row.new_qty
+      current.recovered_qty += row.recovered_qty
+      current.orders_with_type++
+      if (row.baseline_new_qty !== null && row.reduction_qty !== null) {
+        current.baseline_new_qty += row.baseline_new_qty
+        current.reduction_qty += row.reduction_qty
+        current.comparable_orders++
+      }
+      materialBreakdown.set(key, current)
+    }
+  }
+  const savings = records.filter((record) => record.customer_savings_ugx !== null)
+  return {
+    orders: records.length,
+    completed_furniture_repairs: records.filter((record) => record.product_category === 'furniture' && record.request_type === 'repair').length,
+    savings_ugx: savings.length ? savings.reduce((sum, record) => sum + Number(record.customer_savings_ugx), 0) : null,
+    savings_orders: savings.length,
+    proceeds_ugx: records.length ? records.reduce((sum, record) => sum + record.artisan_proceeds_ugx, 0) : null,
+    commission_ugx: records.length ? records.reduce((sum, record) => sum + record.commission_ugx, 0) : null,
+    units: [...units.entries()].map(([unit, total]) => {
+      const fullyComparable = total.comparable_orders === total.orders_with_unit
+      return {
+        unit,
+        ...total,
+        baseline_new_qty: fullyComparable ? total.baseline_new_qty : null,
+        reduction_qty: fullyComparable ? total.reduction_qty : null,
+        reduction_pct: fullyComparable && total.comparable_orders > 0 && total.baseline_new_qty > 0
+          ? (total.reduction_qty / total.baseline_new_qty) * 100
+          : null,
+      }
+    }),
+    material_breakdown: [...materialBreakdown.entries()].map(([key, total]) => {
+      const [material_type, unit] = key.split('\u0000') as [string, Unit]
+      return {
+        material_type,
+        unit,
+        ...total,
+        baseline_new_qty: total.comparable_orders === total.orders_with_type ? total.baseline_new_qty : null,
+        reduction_qty: total.comparable_orders === total.orders_with_type ? total.reduction_qty : null,
+        reduction_pct: total.comparable_orders === total.orders_with_type && total.comparable_orders > 0 && total.baseline_new_qty > 0
+          ? total.reduction_qty / total.baseline_new_qty * 100
+          : null,
+      }
+    }).sort((a, b) => a.unit.localeCompare(b.unit) || a.material_type.localeCompare(b.material_type)),
+  }
+}
+
+export function summarizeImpactRecords(records: ImpactSummaryRecord[]) {
+  return {
+    demonstration: summarizeImpactGroup(records.filter((record) => record.is_demo)),
+    customerConfirmed: summarizeImpactGroup(records.filter((record) => !record.is_demo)),
+  }
+}
 
 export interface OutcomeMaterial {
   condition: 'new' | 'recovered'

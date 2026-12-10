@@ -5,33 +5,11 @@ import { useAuth } from '../services/auth.tsx'
 import { supabase } from '../services/supabase.ts'
 import { check, checkMaybe, useLoader } from '../services/api.ts'
 import { Alert, Card, EmptyState, PageHeader, Spinner } from '../components/ui.tsx'
-import type { ImpactRecord } from '../types/app.ts'
 import { formatPercent, formatQuantity, formatUGX } from '../utils/format.ts'
+import { summarizeImpactRecords, type ImpactGroupSummary } from '../domain/outcomes.ts'
+import { furnitureFeatureEnabled } from '../config/features.ts'
 
 const ACTIVE = ['pending_acceptance', 'accepted', 'in_progress', 'ready_for_confirmation'] as const
-
-/** Totals per unit, because recovered material in kg, metres and pieces cannot be added together. */
-export function summarizeImpact(records: ImpactRecord[]) {
-  const byUnit = new Map<string, { recovered: number; newUsed: number; baseline: number; reduction: number }>()
-  for (const r of records) {
-    if (!r.unit) continue
-    const t = byUnit.get(r.unit) ?? { recovered: 0, newUsed: 0, baseline: 0, reduction: 0 }
-    t.recovered += Number(r.recovered_material_qty)
-    t.newUsed += Number(r.actual_new_material_qty)
-    if (r.baseline_new_material_qty !== null && r.new_material_reduction_qty !== null) {
-      t.baseline += Number(r.baseline_new_material_qty)
-      t.reduction += Number(r.new_material_reduction_qty)
-    }
-    byUnit.set(r.unit, t)
-  }
-  return {
-    orders: records.length,
-    savings: records.reduce((s, r) => s + (r.customer_savings_ugx ?? 0), 0),
-    proceeds: records.reduce((s, r) => s + r.artisan_proceeds_ugx, 0),
-    value: records.reduce((s, r) => s + r.order_value_ugx, 0),
-    units: [...byUnit.entries()].map(([unit, t]) => ({ unit, ...t, reductionPct: t.baseline > 0 ? (t.reduction / t.baseline) * 100 : null })),
-  }
-}
 
 async function loadDashboard(role: 'customer' | 'artisan', userId: string) {
   const [orders, impact] = await Promise.all([
@@ -41,7 +19,7 @@ async function loadDashboard(role: 'customer' | 'artisan', userId: string) {
   const active = orders.filter((o) => (ACTIVE as readonly string[]).includes(o.status)).length
   if (role === 'customer') {
     const requests = check(await supabase.from('requests').select('id, status').eq('customer_id', userId))
-    return { active, impact: summarizeImpact(impact), open: requests.filter((r) => r.status === 'draft' || r.status === 'open').length, hasWorkshop: true, incoming: 0 }
+    return { active,     impact: summarizeImpactRecords(impact), open: requests.filter((r) => r.status === 'draft' || r.status === 'open').length, hasWorkshop: true, incoming: 0 }
   }
   const workshop = checkMaybe(await supabase.from('workshops').select('id').eq('owner_id', userId).maybeSingle())
   let incoming = 0
@@ -50,10 +28,10 @@ async function loadDashboard(role: 'customer' | 'artisan', userId: string) {
     const ids = [...new Set(matches.map((m) => m.request_id))]
     if (ids.length) incoming = check(await supabase.from('requests').select('id').in('id', ids).eq('status', 'open')).length
   }
-  return { active, impact: summarizeImpact(impact), open: 0, hasWorkshop: Boolean(workshop), incoming }
+  return { active, impact: summarizeImpactRecords(impact), open: 0, hasWorkshop: Boolean(workshop), incoming }
 }
 
-function Stat({ icon, label, value, to }: { icon: ReactNode; label: string; value: string; to?: string }) {
+function Stat({ icon, label, value, note, to }: { icon: ReactNode; label: string; value: string; note?: string; to?: string }) {
   const body = (
     <Card className="h-full transition-colors hover:border-action">
       <div className="flex items-center gap-3">
@@ -61,6 +39,7 @@ function Stat({ icon, label, value, to }: { icon: ReactNode; label: string; valu
         <div>
           <p className="text-xs text-slate-500">{label}</p>
           <p className="text-xl font-bold text-ink">{value}</p>
+          {note && <p className="text-xs text-slate-500">{note}</p>}
         </div>
       </div>
     </Card>
@@ -102,36 +81,101 @@ export function Dashboard() {
               ? <Stat icon={<Inbox className="h-5 w-5" />} label="Matched open requests" value={String(data.incoming)} to="/app/incoming" />
               : <Stat icon={<PlusCircle className="h-5 w-5" />} label="Open requests" value={String(data.open)} to="/app/requests" />}
             <Stat icon={<Package className="h-5 w-5" />} label="Active orders" value={String(data.active)} to="/app/orders" />
-            <Stat icon={<Leaf className="h-5 w-5" />} label="Completed orders" value={String(data.impact.orders)} />
+            <Stat icon={<Leaf className="h-5 w-5" />} label="Customer-confirmed orders" value={String(data.impact.customerConfirmed.orders)} />
             {isArtisan
-              ? <Stat icon={<Wallet className="h-5 w-5" />} label="Your proceeds" value={formatUGX(data.impact.proceeds)} />
-              : <Stat icon={<Wallet className="h-5 w-5" />} label="Saved vs new materials" value={formatUGX(data.impact.savings)} />}
+              ? <Stat icon={<Wallet className="h-5 w-5" />} label="Estimated provider proceeds" value={formatUGX(data.impact.customerConfirmed.proceeds_ugx)} note="Before costs; no payment processed." />
+              : <Stat icon={<Wallet className="h-5 w-5" />} label="Estimated savings" value={formatUGX(data.impact.customerConfirmed.savings_ugx)} note="Versus comparable quotes; no payment processed." />}
           </div>
-          <Card>
-            <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Recycle className="h-5 w-5 text-action" aria-hidden /> Circular impact</h2>
-            <p className="mb-4 text-sm text-slate-600">Totals from completed orders only, using material use measured by artisans. SkillWorks does not estimate carbon or other indirect effects.</p>
-            {data.impact.units.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No completed orders yet.{' '}
-                <Link to={isArtisan ? '/app/incoming' : '/app/requests/new'} className="inline-flex items-center gap-1 font-semibold text-forest hover:underline">
-                  {isArtisan ? 'View incoming requests' : 'Start a request'} <ArrowRight className="h-3 w-3" aria-hidden />
-                </Link>
-              </p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {data.impact.units.map((u) => (
-                  <div key={u.unit} className="rounded-lg border border-slate-200 p-4" data-testid="impact-total">
-                    <p className="text-sm font-medium text-slate-600">Measured in {u.unit}</p>
-                    <p className="mt-1 text-2xl font-bold text-forest">{formatQuantity(u.recovered, u.unit)} recovered</p>
-                    <p className="text-sm text-slate-700">{formatQuantity(u.newUsed, u.unit)} new material used</p>
-                    <p className="text-sm text-slate-700">{u.reductionPct === null ? 'No baseline provided' : `${formatPercent(u.reductionPct)} less new material than conventional baselines`}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+          <ImpactSummaryCard
+            title="Customer-confirmed outcomes"
+            note="Non-demo completed orders. Customer confirmation does not independently audit the Service Provider's material records."
+            summary={data.impact.customerConfirmed}
+            emptyAction={<Link to={isArtisan ? '/app/incoming' : '/app/requests/new'} className="inline-flex items-center gap-1 font-semibold text-forest hover:underline">
+              {isArtisan ? 'View incoming requests' : 'Start a request'} <ArrowRight className="h-3 w-3" aria-hidden />
+            </Link>}
+          />
+          {data.impact.demonstration.orders > 0 && (
+            <ImpactSummaryCard
+              title="Demonstration outcomes"
+              note="Illustrative demo transactions only; these figures are not verified real-world environmental achievements."
+              summary={data.impact.demonstration}
+            />
+          )}
+          <p className="text-sm text-slate-500"><Recycle className="mr-1 inline h-4 w-4" aria-hidden /> Repair and reuse can extend product life and may reduce demand for new materials. SkillWorks does not estimate carbon or other indirect effects.</p>
         </div>
       )}
     </>
+  )
+}
+
+function ImpactSummaryCard({ title, note, summary, emptyAction }: { title: string; note: string; summary: ImpactGroupSummary; emptyAction?: ReactNode }) {
+  return (
+    <Card>
+      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Recycle className="h-5 w-5 text-action" aria-hidden /> {title}</h2>
+      <p className="mb-4 text-sm text-slate-600">{note}</p>
+      {summary.orders === 0 ? (
+        <p className="text-sm text-slate-500">No completed orders to report yet. {emptyAction}</p>
+      ) : (
+        <>
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <SummaryMetric label={`Estimated customer savings (${summary.savings_orders} comparable orders)`} value={formatUGX(summary.savings_ugx)} />
+            <SummaryMetric label="Estimated provider proceeds before costs" value={formatUGX(summary.proceeds_ugx)} />
+            <SummaryMetric label="Estimated platform commission (not collected)" value={formatUGX(summary.commission_ugx)} />
+            {furnitureFeatureEnabled && <SummaryMetric label="Completed furniture repairs" value={String(summary.completed_furniture_repairs)} />}
+          </div>
+          <p className="mb-3 text-xs text-slate-500">{summary.orders} completed order(s). SkillWorks does not process payments.</p>
+          {summary.units.length === 0 ? (
+            <p className="text-sm text-slate-500">No material quantities are available; no material impact is claimed.</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {summary.units.map((unit) => (
+                <div key={unit.unit} className="rounded-lg border border-slate-200 p-4" data-testid="impact-total">
+                  <p className="text-sm font-medium text-slate-600">Quantities in {unit.unit}</p>
+                  <p className="mt-1 text-2xl font-bold text-forest">{formatQuantity(unit.recovered_qty, unit.unit)} recovered</p>
+                  <p className="text-sm text-slate-700">{formatQuantity(unit.new_qty, unit.unit)} new material used</p>
+                  <ul className="my-1 text-xs text-slate-600">
+                    {summary.material_breakdown.filter((row) => row.unit === unit.unit).map((row) => (
+                      <li key={`${row.material_type}-${row.unit}`}>
+                        {row.material_type.replace(/_/g, ' ')}: {formatQuantity(row.recovered_qty, row.unit)} recovered,
+                        {' '}{formatQuantity(row.new_qty, row.unit)} new
+                        {row.reduction_pct === null
+                          ? row.comparable_orders === 0
+                            ? ' · no type-comparable baseline'
+                            : row.comparable_orders < row.orders_with_type
+                              ? ` · comparison withheld (${row.comparable_orders}/${row.orders_with_type} comparable orders)`
+                              : ' · zero baseline; percentage unavailable'
+                          : row.reduction_pct < 0
+                            ? ` · ${formatPercent(Math.abs(row.reduction_pct))} above baseline across ${row.comparable_orders} comparable order(s)`
+                            : ` · ${formatPercent(row.reduction_pct)} less new across ${row.comparable_orders} comparable order(s)`}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-sm text-slate-700">
+                    {unit.comparable_orders === 0
+                      ? 'No comparable baseline reported'
+                      : unit.comparable_orders < unit.orders_with_unit
+                        ? `Aggregate comparison withheld; ${unit.comparable_orders} of ${unit.orders_with_unit} orders have a comparable baseline`
+                      : unit.reduction_pct === null
+                        ? 'Baseline is zero; percentage unavailable'
+                        : unit.reduction_pct < 0
+                          ? `${formatPercent(Math.abs(unit.reduction_pct))} more new material than the baseline across ${unit.comparable_orders} comparable order(s)`
+                          : `${formatPercent(unit.reduction_pct)} less new material across ${unit.comparable_orders} comparable order(s)`}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  )
+}
+
+function SummaryMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className="text-lg font-bold text-ink">{value}</p>
+    </div>
   )
 }

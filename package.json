@@ -17,6 +17,7 @@
     "verify:live": "node scripts/verify-live-transaction.ts"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",

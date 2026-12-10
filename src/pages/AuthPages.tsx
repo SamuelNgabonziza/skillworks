@@ -6,6 +6,7 @@ import { Alert, Button, Card, Field, Input, cx } from '../components/ui.tsx'
 import { signIn, signUp, useAuth } from '../services/auth.tsx'
 import { errorMessage, supabaseConfigured } from '../services/supabase.ts'
 import type { UserRole } from '../types/app.ts'
+import { registrationPath, safeAppDestination, signInPath } from '../utils/navigation.ts'
 
 function AuthLayout({ title, children, footer }: { title: string; children: React.ReactNode; footer: React.ReactNode }) {
   return (
@@ -32,12 +33,14 @@ function AuthLayout({ title, children, footer }: { title: string; children: Reac
 export function SignInPage() {
   const { session } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const destination = safeAppDestination(params.get('next'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (session) return <Navigate to="/app" replace />
+  if (session) return <Navigate to={destination} replace />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -46,7 +49,7 @@ export function SignInPage() {
     const { error: err } = await signIn(email.trim(), password)
     setBusy(false)
     if (err) setError(errorMessage(err))
-    else navigate('/app')
+    else navigate(destination)
   }
 
   return (
@@ -55,7 +58,7 @@ export function SignInPage() {
       footer={
         <>
           New to SkillWorks?{' '}
-          <Link className="font-semibold text-forest hover:underline" to="/register">
+          <Link className="font-semibold text-forest hover:underline" to={registrationPath('customer', destination)}>
             Create an account
           </Link>
         </>
@@ -69,7 +72,7 @@ export function SignInPage() {
         <Field label="Password" htmlFor="password">
           <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <Button type="submit" loading={busy}>
+        <Button type="submit" loading={busy} disabled={!supabaseConfigured}>
           Sign in
         </Button>
       </form>
@@ -81,6 +84,7 @@ export function RegisterPage() {
   const { session } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const destination = safeAppDestination(params.get('next'))
   const [role, setRole] = useState<UserRole>(params.get('role') === 'artisan' ? 'artisan' : 'customer')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -89,7 +93,7 @@ export function RegisterPage() {
   const [info, setInfo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (session) return <Navigate to="/app" replace />
+  if (session) return <Navigate to={destination} replace />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -102,13 +106,13 @@ export function RegisterPage() {
     const { data, error: err } = await signUp({ email: email.trim(), password, fullName: fullName.trim(), role })
     setBusy(false)
     if (err) setError(errorMessage(err))
-    else if (data.session) navigate('/app')
+    else if (data.session) navigate(destination)
     else setInfo('Check your email to confirm your account, then sign in.')
   }
 
   const roles: Array<{ value: UserRole; label: string; text: string; icon: typeof Store }> = [
     { value: 'customer', label: 'Customer / entrepreneur', text: 'Request production or repairs', icon: UserRound },
-    { value: 'artisan', label: 'Artisan / workshop', text: 'Offer skills, capacity and materials', icon: Store },
+    { value: 'artisan', label: 'Service Provider / workshop', text: 'Offer skills, capacity and materials', icon: Store },
   ]
 
   return (
@@ -117,7 +121,7 @@ export function RegisterPage() {
       footer={
         <>
           Already registered?{' '}
-          <Link className="font-semibold text-forest hover:underline" to="/signin">
+          <Link className="font-semibold text-forest hover:underline" to={signInPath(destination)}>
             Sign in
           </Link>
         </>
@@ -155,7 +159,7 @@ export function RegisterPage() {
         <Field label="Password" htmlFor="password" hint="At least 8 characters.">
           <Input id="password" type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <Button type="submit" loading={busy}>
+        <Button type="submit" loading={busy} disabled={!supabaseConfigured}>
           Create account
         </Button>
       </form>

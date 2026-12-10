@@ -1,5 +1,6 @@
 import { Badge } from './ui.tsx'
 import type { Database } from '../types/database.types.ts'
+import { PRODUCT_CATEGORY_LABELS } from '../../supabase/functions/_shared/catalog.ts'
 
 type Enums = Database['public']['Enums']
 
@@ -14,7 +15,7 @@ export function RequestStatus({ status }: { status: Enums['request_status'] }) {
 }
 
 export const orderLabels: Record<Enums['order_status'], string> = {
-  pending_acceptance: 'Awaiting artisan', accepted: 'Accepted', in_progress: 'In progress',
+  pending_acceptance: 'Awaiting Service Provider', accepted: 'Accepted', in_progress: 'In progress',
   ready_for_confirmation: 'Ready for confirmation', completed: 'Completed', rejected: 'Declined', cancelled: 'Cancelled',
 }
 const orderTones: Record<Enums['order_status'], Parameters<typeof Badge>[0]['tone']> = {
@@ -33,7 +34,7 @@ export function RouteBadge({ route }: { route: Enums['fulfilment_route'] }) {
 }
 
 export const categoryLabels: Record<Enums['product_category'], string> = {
-  bags: 'Bags', clothing: 'Clothing', accessories: 'Accessories', home_textiles: 'Home textiles',
+  ...PRODUCT_CATEGORY_LABELS,
 }
 export const preferenceLabels: Record<Enums['material_preference'], string> = {
   prefer_recovered: 'Prefer recovered materials', recovered_only: 'Recovered materials only',

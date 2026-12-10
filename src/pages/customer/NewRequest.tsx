@@ -1,19 +1,28 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ImagePlus, Sparkles } from 'lucide-react'
 import { useAuth } from '../../services/auth.tsx'
 import { supabase } from '../../services/supabase.ts'
 import { check, errorMessage, invokeFunction } from '../../services/api.ts'
 import { Alert, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../../components/ui.tsx'
+import { categoryLabels } from '../../components/status.tsx'
+import { furnitureFeatureEnabled } from '../../config/features.ts'
+import type { Database } from '../../types/database.types.ts'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+type ProductCategory = Database['public']['Enums']['product_category']
+const categories = (Object.keys(categoryLabels) as ProductCategory[]).filter((category) => furnitureFeatureEnabled || category !== 'furniture')
 
 export default function NewRequest() {
   const { profile } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [requestType, setRequestType] = useState<'production' | 'repair'>('production')
+  const [requestType, setRequestType] = useState<'production' | 'repair'>(() => searchParams.get('type') === 'repair' ? 'repair' : 'production')
+  const [productCategory, setProductCategory] = useState<ProductCategory | ''>(() => (
+    categories.find((category) => category === searchParams.get('category')) ?? ''
+  ))
   const [district, setDistrict] = useState(profile?.location_district ?? '')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState<'ai' | 'manual' | null>(null)
@@ -41,6 +50,7 @@ export default function NewRequest() {
             title: title.trim(),
             raw_description: description.trim(),
             request_type: requestType,
+            product_category: productCategory || null,
             location_district: district.trim() || null,
             reference_image_path: imagePath,
           })
@@ -62,7 +72,7 @@ export default function NewRequest() {
 
   return (
     <>
-      <PageHeader title="New request" description="Describe what you need. You will review and confirm the structured requirements before any artisan sees them." />
+      <PageHeader title="New request" description="Describe what you need. You will review and confirm the structured requirements before any Service Provider sees them." />
       <Card className="max-w-3xl">
         <form className="flex flex-col gap-4" onSubmit={(e) => submit('ai', e)}>
           {error && <Alert kind="error">{error}</Alert>}
@@ -76,7 +86,7 @@ export default function NewRequest() {
               onChange={(e) => setDescription(e.target.value)}
               maxLength={4000}
               rows={6}
-              placeholder="We need 20 navy tote bags with our logo for a conference, ideally made from recovered canvas. Budget about UGX 250,000, needed in three weeks."
+              placeholder="We need 20 navy tote bags made from recovered canvas, or help restoring an existing wooden chair. Include dimensions, materials, budget and deadline if known."
               required
             />
           </Field>
@@ -85,6 +95,12 @@ export default function NewRequest() {
               <Select id="nr-type" value={requestType} onChange={(e) => setRequestType(e.target.value as 'production' | 'repair')}>
                 <option value="production">Production (make new items)</option>
                 <option value="repair">Repair (fix an existing item)</option>
+              </Select>
+            </Field>
+            <Field label="Product category (optional)" htmlFor="nr-category">
+              <Select id="nr-category" value={productCategory} onChange={(e) => setProductCategory(e.target.value as ProductCategory | '')}>
+                <option value="">Choose after extraction</option>
+                {categories.map((category) => <option key={category} value={category}>{categoryLabels[category]}</option>)}
               </Select>
             </Field>
             <Field label="Your district (optional)" htmlFor="nr-district">

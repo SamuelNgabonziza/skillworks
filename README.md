@@ -1,6 +1,6 @@
 # SkillWorks
 
-**Empowering People. Preserving Resources.** — AI-powered circular commerce for textiles, bags and accessories.
+**Empowering People. Preserving Resources.** — AI-powered circular commerce for bags, textiles, furniture and repairs.
 Customers and entrepreneurs reach local artisans, existing workshop capacity and suitable recovered materials to
 repair instead of replace and produce with fewer new resources. Built for IEEE CS SYP TechX Uganda 2026 (AI for Sustainability).
 
@@ -23,8 +23,9 @@ npm run dev
 `npm run test:e2e` (Playwright desktop + mobile, full transaction) · `npm run build` ·
 `npm run seed:demo` / `npm run smoke:hosted` (demo accounts and pre-demo check, see [Deployment](docs/DEPLOYMENT.md)).
 
-Edge Functions locally: put `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in `supabase/functions/.env`
-(git-ignored), then `supabase functions serve`.
+Edge Functions locally: put `GEMINI_API_KEY` (and optionally `GEMINI_MODEL` or `GEMINI_FALLBACK_MODEL`) in
+`supabase/functions/.env` (git-ignored), then `supabase functions serve`. The defaults are
+`gemini-3.5-flash-lite` primary and `gemini-3.6-flash` fallback.
 
 ## Documentation
 - [Product spec](docs/PRODUCT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [UI guidelines](docs/UI_GUIDELINES.md)

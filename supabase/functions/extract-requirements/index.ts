@@ -1,11 +1,15 @@
 // Extracts structured requirements from a customer's request with Gemini (server-side only).
 // The output is validated before being saved; on any failure the customer can enter details manually.
 import { buildUserPrompt, GEMINI_RESPONSE_SCHEMA, parseGeminiText, SYSTEM_INSTRUCTION } from '../_shared/extraction.ts'
+import { generateWithFallback } from '../_shared/gemini.ts'
 import { authenticate, corsHeaders, json, readRequestId, todayIso } from '../_shared/http.ts'
 
-const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash'
+const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite'
+const FALLBACK_MODEL = Deno.env.get('GEMINI_FALLBACK_MODEL')?.trim() || 'gemini-3.6-flash'
 const HOURLY_LIMIT = 20
-const UNAVAILABLE = 'AI extraction is unavailable right now. Please enter the details manually.'
+const UNAVAILABLE = 'AI extraction could not be completed. Please enter the details manually.'
+const TEMPORARILY_UNAVAILABLE = 'AI is temporarily overloaded. Please retry shortly or enter the details manually.'
+const RATE_LIMITED = 'The AI service is rate-limited. Please try again later or enter the details manually.'
 
 function toBase64(bytes: Uint8Array): string {
   let binary = ''
@@ -36,12 +40,15 @@ Deno.serve(async (req) => {
     return json({ error: 'AI request limit reached. Please try later or enter details manually.' }, 429)
   }
 
-  const apiKey = Deno.env.get('GEMINI_API_KEY')
-  if (!apiKey) return json({ error: UNAVAILABLE }, 503)
-
   const fail = async (status: number, message: string) => {
     await auth.admin.from('requests').update({ ai_status: 'failed' }).eq('id', requestId)
     return json({ error: message }, status)
+  }
+
+  const apiKey = Deno.env.get('GEMINI_API_KEY')
+  if (!apiKey) {
+    console.error('Gemini API key is not configured')
+    return await fail(503, 'AI extraction is not configured. Please enter the details manually.')
   }
 
   const parts: unknown[] = []
@@ -63,26 +70,40 @@ Deno.serve(async (req) => {
   })
 
   let output: string
+  let usedModel = MODEL
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      signal: AbortSignal.timeout(30_000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: GEMINI_RESPONSE_SCHEMA, temperature: 0 },
-      }),
+    const requestBody = JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+      contents: [{ role: 'user', parts }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: GEMINI_RESPONSE_SCHEMA },
     })
+    const { response: res, model } = await generateWithFallback({
+      primaryModel: MODEL,
+      fallbackModel: FALLBACK_MODEL,
+      request: (selectedModel) =>
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          signal: AbortSignal.timeout(30_000),
+          body: requestBody,
+        }),
+      onRetry: (selectedModel, retry, delayMs) =>
+        console.warn('Gemini 503; retrying', { model: selectedModel, retry, delayMs }),
+      onFallback: (primaryModel, fallbackModel) =>
+        console.warn('Gemini primary model remained unavailable; trying fallback', { primaryModel, fallbackModel }),
+    })
+    usedModel = model
     if (!res.ok) {
-      console.error('Gemini error', res.status, (await res.text()).slice(0, 300))
+      console.error('Gemini error', res.status, (await res.text()).slice(0, 300), { model: usedModel })
+      if (res.status === 503) return await fail(503, TEMPORARILY_UNAVAILABLE)
+      if (res.status === 429) return await fail(429, RATE_LIMITED)
       return await fail(502, UNAVAILABLE)
     }
     const body = await res.json()
     output = body?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
   } catch (error) {
     console.error('Gemini request failed', error instanceof Error ? error.message : error)
-    return await fail(502, UNAVAILABLE)
+    return await fail(502, 'The AI service could not be reached. Please enter the details manually.')
   }
 
   const parsed = parseGeminiText(output, todayIso())
@@ -93,7 +114,7 @@ Deno.serve(async (req) => {
 
   const { data: updated, error } = await auth.admin
     .from('requests')
-    .update({ ...parsed.value, ai_status: 'succeeded', ai_model: MODEL, ai_extraction: parsed.value })
+    .update({ ...parsed.value, ai_status: 'succeeded', ai_model: usedModel, ai_extraction: parsed.value })
     .eq('id', requestId)
     .select()
     .single()

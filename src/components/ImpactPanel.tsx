@@ -1,6 +1,8 @@
 import { Leaf, Recycle, Wallet } from 'lucide-react'
 import type { ImpactRecord } from '../types/app.ts'
 import { formatPercent, formatQuantity, formatUGX } from '../utils/format.ts'
+import { materialBreakdownForImpact, materialTotalsForImpact, type MaterialUnitTotal } from '../domain/outcomes.ts'
+import { furnitureFeatureEnabled } from '../config/features.ts'
 
 function Metric({ label, value, note, highlight }: { label: string; value: string; note?: string; highlight?: boolean }) {
   return (
@@ -12,42 +14,81 @@ function Metric({ label, value, note, highlight }: { label: string; value: strin
   )
 }
 
-/** Outcomes recorded at completion from measured material usage; nothing here is estimated. */
-export function ImpactPanel({ impact, viewer }: { impact: ImpactRecord; viewer: 'customer' | 'artisan' }) {
-  const unit = impact.unit
-  const baseline = impact.baseline_new_material_qty === null ? null : Number(impact.baseline_new_material_qty)
+export function ImpactPanel({ impact }: { impact: ImpactRecord }) {
+  const materialTotals = materialTotalsForImpact(impact)
+  const materialBreakdown = materialBreakdownForImpact(impact)
   return (
     <section className="rounded-xl border border-green-200 bg-mint/40 p-5" data-testid="impact">
-      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-forest"><Leaf className="h-5 w-5" aria-hidden /> Verified outcome</h2>
-      <p className="mb-4 text-sm text-slate-700">Recorded when the customer confirmed completion, from the materials the artisan measured.</p>
+      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-forest"><Leaf className="h-5 w-5" aria-hidden /> {impact.is_demo ? 'Demonstration outcome' : 'Customer-confirmed transaction outcome'}</h2>
+      <p className="mb-4 text-sm text-slate-700">
+        {impact.is_demo
+          ? 'Illustrative demonstration data only; this is not evidence of a verified real-world environmental achievement.'
+          : `Material use was recorded as ${impact.provenance} by the Service Provider and completion was confirmed by the customer. These records are not independently audited.`}
+      </p>
+      {furnitureFeatureEnabled && impact.product_category === 'furniture' && impact.request_type === 'repair' && (
+        <p className="mb-4 rounded-lg bg-white p-3 text-sm font-medium text-forest">Completed furniture repair confirmed by the customer.</p>
+      )}
       <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-ink"><Recycle className="h-4 w-4" aria-hidden /> Materials</h3>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Recovered material used" value={formatQuantity(Number(impact.recovered_material_qty), unit)} highlight />
-        <Metric label="New material used" value={formatQuantity(Number(impact.actual_new_material_qty), unit)} />
-        <Metric label="Conventional baseline" value={baseline === null ? 'Not provided' : formatQuantity(baseline, unit)} />
-        <Metric
-          label="New-material reduction"
-          value={impact.new_material_reduction_pct === null ? 'Not claimed' : formatPercent(Number(impact.new_material_reduction_pct))}
-          note={impact.new_material_reduction_qty === null ? 'No baseline' : `${formatQuantity(Number(impact.new_material_reduction_qty), unit)} less new material`}
-          highlight={impact.new_material_reduction_pct !== null}
-        />
-      </div>
+      {materialTotals.length === 0 ? (
+        <p className="mb-4 text-sm text-slate-600">No material quantities are recorded; no material impact is claimed.</p>
+      ) : (
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          {materialTotals.map((total) => (
+            <div key={total.unit} className="rounded-lg border border-slate-200 bg-white p-3" data-testid="impact-unit">
+              <h4 className="mb-2 text-sm font-semibold text-ink">Quantities in {total.unit}</h4>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Metric label="Recovered material used" value={formatQuantity(total.recovered_qty, total.unit)} highlight />
+                <Metric label="New material used" value={formatQuantity(total.new_qty, total.unit)} />
+                <Metric label="Comparable baseline" value={total.baseline_new_qty === null ? 'Not provided' : formatQuantity(total.baseline_new_qty, total.unit)} />
+                <Metric
+                  label={total.reduction_qty !== null && total.reduction_qty < 0 ? 'Above-baseline new material' : 'New-material reduction'}
+                  value={total.reduction_pct === null ? 'Unavailable' : formatPercent(Math.abs(total.reduction_pct))}
+                  note={reductionNote(total)}
+                  highlight={total.reduction_pct !== null && total.reduction_pct > 0}
+                />
+              </div>
+              {materialBreakdown.some((row) => row.unit === total.unit) && (
+                <ul className="mt-3 border-t border-slate-100 pt-2 text-sm text-slate-600">
+                  {materialBreakdown.filter((row) => row.unit === total.unit).map((row) => (
+                    <li key={`${row.material_type}-${row.unit}`}>
+                      {row.material_type.replace(/_/g, ' ')}: {formatQuantity(row.recovered_qty, row.unit)} recovered,
+                      {' '}{formatQuantity(row.new_qty, row.unit)} new
+                      {row.baseline_new_qty === null
+                        ? ' · no comparable baseline'
+                        : ` · ${formatQuantity(row.baseline_new_qty, row.unit)} comparable new baseline`}
+                      {row.reduction_pct !== null && (
+                        row.reduction_pct < 0
+                          ? ` · ${formatPercent(Math.abs(row.reduction_pct))} above comparable baseline`
+                          : ` · ${formatPercent(row.reduction_pct)} less new`
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-ink"><Wallet className="h-4 w-4" aria-hidden /> Money</h3>
+      <p className="mb-3 text-xs text-slate-600">Quoted and calculated estimates only. SkillWorks does not process payments or collect commissions.</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Order value" value={formatUGX(impact.order_value_ugx)} />
-        {viewer === 'customer' ? (
-          <Metric
-            label="Saved vs new materials"
-            value={impact.customer_savings_ugx === null ? 'No comparison' : formatUGX(impact.customer_savings_ugx)}
-            note={impact.comparable_conventional_price_ugx === null ? undefined : `New-material quote: ${formatUGX(impact.comparable_conventional_price_ugx)}`}
-            highlight={impact.customer_savings_ugx !== null && impact.customer_savings_ugx > 0}
-          />
-        ) : (
-          <Metric label="Your proceeds" value={formatUGX(impact.artisan_proceeds_ugx)} highlight />
-        )}
-        <Metric label={`Platform commission (${formatPercent(Number(impact.commission_rate) * 100)})`} value={formatUGX(impact.commission_ugx)} />
-        <Metric label={viewer === 'customer' ? 'Paid to local artisan' : 'Customer saving'} value={viewer === 'customer' ? formatUGX(impact.artisan_proceeds_ugx) : impact.customer_savings_ugx === null ? 'No comparison' : formatUGX(impact.customer_savings_ugx)} />
+        <Metric label="Agreed order value (not payment)" value={formatUGX(impact.order_value_ugx)} />
+        <Metric
+          label="Estimated customer savings"
+          value={impact.customer_savings_ugx === null ? 'No comparison' : formatUGX(impact.customer_savings_ugx)}
+          note={impact.comparable_conventional_price_ugx === null ? undefined : `Compared with quote of ${formatUGX(impact.comparable_conventional_price_ugx)}`}
+          highlight={impact.customer_savings_ugx !== null && impact.customer_savings_ugx > 0}
+        />
+        <Metric label="Estimated provider proceeds before costs" value={formatUGX(impact.artisan_proceeds_ugx)} highlight />
+        <Metric label={`Estimated platform commission (${formatPercent(Number(impact.commission_rate) * 100)}; not collected)`} value={formatUGX(impact.commission_ugx)} />
       </div>
     </section>
   )
+}
+
+function reductionNote(total: MaterialUnitTotal): string {
+  if (total.reduction_qty === null) return 'No comparable baseline'
+  if (total.baseline_new_qty === 0) return `${formatQuantity(total.new_qty, total.unit)} used against a zero baseline; percentage unavailable`
+  if (total.reduction_qty < 0) return `${formatQuantity(Math.abs(total.reduction_qty), total.unit)} more new material than baseline`
+  return `${formatQuantity(total.reduction_qty, total.unit)} less new material`
 }

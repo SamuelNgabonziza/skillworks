@@ -58,7 +58,7 @@ export function AppShell() {
   const userBlock = (
     <div className="border-t border-slate-200 pt-4">
       <p className="truncate text-sm font-semibold text-ink">{profile?.full_name}</p>
-      <p className="text-xs capitalize text-slate-500">{profile?.role}</p>
+      <p className="text-xs text-slate-500">{profile?.role === 'artisan' ? 'Service Provider' : 'Customer'}</p>
       <button
         type="button"
         onClick={() => {

@@ -4,7 +4,8 @@
  * It then deletes the request it created (service role), leaving demo data unchanged.
  *
  *   SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
- *   DEMO_CUSTOMER_PASSWORD=... DEMO_ARTISAN_PASSWORD=... npm run smoke:hosted
+ *   DEMO_CUSTOMER_EMAIL=... DEMO_CUSTOMER_PASSWORD=... \
+ *   DEMO_ARTISAN_EMAIL=... DEMO_ARTISAN_PASSWORD=... npm run smoke:hosted
  */
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../src/types/database.types.ts'
@@ -22,7 +23,7 @@ const admin = createClient<Database>(url, env('SUPABASE_SERVICE_ROLE_KEY'), opts
 async function signIn(email: string, password: string) {
   const c = createClient<Database>(url, anon, opts)
   const { error } = await c.auth.signInWithPassword({ email, password })
-  if (error) throw new Error(`sign-in ${email}: ${error.message}`)
+  if (error) throw new Error('Demo account sign-in failed; check the privately configured account values.')
   return c
 }
 function step(name: string, ok: boolean, detail = '') {
@@ -30,8 +31,8 @@ function step(name: string, ok: boolean, detail = '') {
   if (!ok) process.exitCode = 1
 }
 
-const customer = await signIn(env('DEMO_CUSTOMER_EMAIL', 'demo.customer@skillworks.example'), env('DEMO_CUSTOMER_PASSWORD'))
-const artisan = await signIn(env('DEMO_ARTISAN_EMAIL', 'demo.artisan@skillworks.example'), env('DEMO_ARTISAN_PASSWORD'))
+const customer = await signIn(env('DEMO_CUSTOMER_EMAIL'), env('DEMO_CUSTOMER_PASSWORD'))
+const artisan = await signIn(env('DEMO_ARTISAN_EMAIL'), env('DEMO_ARTISAN_PASSWORD'))
 const { data: me } = await customer.auth.getUser()
 step('demo accounts sign in', Boolean(me.user))
 

@@ -1,11 +1,12 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { AuthProvider, useAuth } from './services/auth.tsx'
 import { AppShell } from './components/AppShell.tsx'
 import { Alert, Spinner } from './components/ui.tsx'
 import { Landing } from './pages/Landing.tsx'
 import { RegisterPage, SignInPage } from './pages/AuthPages.tsx'
 import { Dashboard } from './pages/Dashboard.tsx'
+import { signInPath } from './utils/navigation.ts'
 
 const NewRequest = lazy(() => import('./pages/customer/NewRequest.tsx'))
 const RequestsList = lazy(() => import('./pages/customer/RequestsList.tsx'))
@@ -19,8 +20,9 @@ import type { UserRole } from './types/app.ts'
 
 function RequireAuth({ children, role }: { children: ReactNode; role?: UserRole }) {
   const { session, profile, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <Spinner />
-  if (!session) return <Navigate to="/signin" replace />
+  if (!session) return <Navigate to={signInPath(`${location.pathname}${location.search}${location.hash}`)} replace />
   if (!profile)
     return (
       <div className="p-6">
@@ -32,10 +34,37 @@ function RequireAuth({ children, role }: { children: ReactNode; role?: UserRole 
   return <Suspense fallback={<Spinner />}>{children}</Suspense>
 }
 
+function RouteMetadata() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const privateRoute = pathname === '/app' || pathname.startsWith('/app/')
+    const authRoute = pathname === '/signin' || pathname === '/register'
+    document.title = pathname === '/'
+      ? 'SkillWorks — Local making, repair and resource conservation'
+      : pathname === '/signin'
+        ? 'Sign in | SkillWorks'
+        : pathname === '/register'
+          ? 'Create an account | SkillWorks'
+          : 'Private workspace | SkillWorks'
+
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (privateRoute || authRoute) {
+      const meta = robots ?? document.createElement('meta')
+      meta.name = 'robots'
+      meta.content = 'noindex, nofollow'
+      if (!robots) document.head.append(meta)
+    } else {
+      robots?.remove()
+    }
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <RouteMetadata />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/signin" element={<SignInPage />} />

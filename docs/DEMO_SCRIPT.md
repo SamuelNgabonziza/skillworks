@@ -1,8 +1,12 @@
 # SkillWorks — Demo Script (about 6 minutes)
 
-Accounts: `demo.customer@skillworks.example` and `demo.artisan@skillworks.example` (passwords held by the team; see
-`docs/DEPLOYMENT.md`). Run `npm run seed:demo` first so the artisan has 3 kg recovered and 20 kg new cotton canvas.
-Use two browser windows (or one normal and one private window), one per role.
+Use the customer and Service Provider demo accounts shared privately by the project owner. Do not publish account
+identifiers or passwords. Run `npm run seed:demo` first so the demo workshop has 3 kg recovered and 20 kg new cotton
+canvas. Use two browser windows (or one normal and one private window), one per role.
+
+The final outcome is explicitly labeled as illustrative demonstration data. It is not evidence of independently
+verified real-world environmental achievements. Estimated order finances are not payments; SkillWorks processes no
+payments or commissions.
 
 1. **Problem (30 s).** Textile waste and idle artisan capacity: customers buy new; workshops hold usable offcuts.
 2. **Artisan context (30 s).** Artisan → *Workshop & materials*: bag production capability (60 bags/week,
@@ -22,9 +26,19 @@ Use two browser windows (or one normal and one private window), one per role.
    new material. **Accept this quotation**; inventory is reserved atomically.
 8. **Fulfilment (45 s).** Artisan → order: **Accept order** → **Start work** → record measured material use
    (3 kg recovered, 1 kg new) → **Mark ready for customer**.
-9. **Completion and impact (45 s).** Customer → **Confirm completion**. The impact panel shows values calculated from
-   recorded data: 3 kg recovered material used, 75% less new material than the conventional baseline, customer saving
-   UGX 40,000, platform commission UGX 12,000 (5%), artisan proceeds UGX 228,000. Refresh to show persistence; the
-   dashboard totals update. No carbon or other unmeasured claims are made.
+9. **Completion and impact (45 s).** Customer → **Confirm completion**. The impact panel labels the outcome as
+   demonstration data and shows 3 kg recovered material used, 75% less new material than the comparable baseline,
+   estimated customer savings of UGX 40,000, estimated commission of UGX 12,000 (5%; not collected), and estimated
+   provider proceeds before costs of UGX 228,000. No payment is processed. Refresh to show persistence; the dashboard
+   keeps demonstration totals separate from non-demo customer-confirmed orders. No carbon or other unmeasured claims
+   are made.
 
 Close: SDG 12 (responsible consumption and production), supported by SDG 8 (decent work) and SDG 11 (sustainable cities).
+
+## Optional furniture software-test scenario (not live demo data)
+Use the existing request → match → quotation → order → impact workflow; do not reset or modify the bag demonstration.
+For automated software testing only, compare a conventional option with 20 kg new timber against a circular option
+with 15 kg provider-confirmed structurally suitable reclaimed timber plus 5 kg new timber, using the same `timber`
+material type and distinct new/recovered conditions. The comparable illustrative new-timber reduction is 75%. These
+values are not carpentry estimates or verified environmental achievements; do not seed them as real workshop stock or
+claim them as a completed demonstration transaction.

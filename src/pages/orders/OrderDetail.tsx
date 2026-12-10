@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Check, CheckCircle2, ClipboardCheck, Hammer, Play, Plus, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../services/auth.tsx'
@@ -11,6 +11,7 @@ import type { Database } from '../../types/database.types.ts'
 import type { Material, Order, Quotation, QuotationMaterial } from '../../types/app.ts'
 import { cx } from '../../components/ui.tsx'
 import { formatDate, formatQuantity, formatUGX } from '../../utils/format.ts'
+import { findOverReservedUsage, reservedQuantitiesByMaterial } from '../../domain/materialUsage.ts'
 
 type Enums = Database['public']['Enums']
 type Snapshot = { quotation: Quotation; materials: QuotationMaterial[] }
@@ -39,6 +40,7 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [note, setNote] = useState('')
+  const actionInFlight = useRef(false)
   if (loading && !data) return <Spinner />
   if (error && !data) return <Alert kind="error" title="Order unavailable">{error}</Alert>
   if (!data) return null
@@ -47,7 +49,9 @@ export default function OrderDetail() {
   const q = snapshot.quotation
 
   async function act(label: string, fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>, confirmText?: string) {
+    if (actionInFlight.current) return
     if (confirmText && !window.confirm(confirmText)) return
+    actionInFlight.current = true
     setBusy(label)
     setActionError(null)
     try {
@@ -57,6 +61,7 @@ export default function OrderDetail() {
     } catch (e) {
       setActionError(errorMessage(e))
     } finally {
+      actionInFlight.current = false
       setBusy(null)
     }
   }
@@ -118,7 +123,7 @@ export default function OrderDetail() {
           </Card>
         )}
 
-        {data.impact && <ImpactPanel impact={data.impact} viewer={isArtisan ? 'artisan' : 'customer'} />}
+        {data.impact && <ImpactPanel impact={data.impact} />}
 
         {isArtisan && order.status === 'in_progress' && <UsageForm orderId={id} snapshot={snapshot} materials={data.materials} onSaved={reload} />}
 
@@ -144,7 +149,7 @@ export default function OrderDetail() {
           <Card>
             <h2 className="mb-3 text-lg font-semibold text-ink">Recorded material use</h2>
             {data.usage.length === 0 ? (
-              <p className="text-sm text-slate-500">The artisan records measured material use before marking the order ready.</p>
+              <p className="text-sm text-slate-500">The Service Provider records material use before marking the order ready.</p>
             ) : (
               <ul className="divide-y divide-slate-100 text-sm">
                 {data.usage.map((u) => (
@@ -178,9 +183,9 @@ export default function OrderDetail() {
 function nextStepText(order: Pick<Order, 'status'>, isArtisan: boolean, hasUsage: boolean, isRepair: boolean): string {
   switch (order.status) {
     case 'pending_acceptance':
-      return isArtisan ? 'The customer accepted your quotation and the materials are reserved. Accept to commit, or decline to release them.' : 'Waiting for the artisan to accept. You can cancel until work starts.'
+      return isArtisan ? 'The customer accepted your quotation and the materials are reserved. Accept to commit, or decline to release them.' : 'Waiting for the Service Provider to accept. You can cancel until work starts.'
     case 'accepted':
-      return isArtisan ? 'Start work when you begin production.' : 'The artisan has accepted. You can still cancel before work starts.'
+      return isArtisan ? 'Start work when you begin production.' : 'The Service Provider has accepted. You can still cancel before work starts.'
     case 'in_progress':
       if (hasUsage) return 'Material use is recorded. Mark the order ready when the customer can collect it.'
       return isRepair ? 'Record any materials you used (a repair may need none), then mark the order ready.' : 'Record the materials you actually used, then mark the order ready.'
@@ -193,7 +198,7 @@ function nextStepText(order: Pick<Order, 'status'>, isArtisan: boolean, hasUsage
 
 function Stepper({ status }: { status: Enums['order_status'] }) {
   if (status === 'rejected' || status === 'cancelled')
-    return <Alert kind="error" title={orderLabels[status]}>{status === 'rejected' ? 'The artisan declined this order; reserved materials were released and the request reopened.' : 'This order was cancelled; reserved materials were released.'}</Alert>
+    return <Alert kind="error" title={orderLabels[status]}>{status === 'rejected' ? 'The Service Provider declined this order; reserved materials were released and the request reopened.' : 'This order was cancelled; reserved materials were released.'}</Alert>
   const current = STEPS.indexOf(status)
   return (
     <ol className="grid grid-cols-5 gap-1" aria-label="Order progress">
@@ -215,10 +220,30 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
   )
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const submissionInFlight = useRef(false)
+  const reserved = reservedQuantitiesByMaterial(snapshot.materials)
+  const overReserved = findOverReservedUsage(lines, snapshot.materials)
+  const reservedInventory = materials.filter((material) => reserved.has(material.id))
+  const maxForLine = (line: UsageLine) => {
+    if (!line.material_id) return undefined
+    const total = reserved.get(line.material_id) ?? 0
+    const otherUsage = lines
+      .filter((other) => other.key !== line.key && other.material_id === line.material_id)
+      .reduce((sum, other) => sum + (Number(other.quantity) > 0 ? Number(other.quantity) : 0), 0)
+    return Math.max(0, total - otherUsage)
+  }
   const update = (key: number, patch: Partial<UsageLine>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)))
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (submissionInFlight.current) return
+    if (overReserved) {
+      const material = materials.find((item) => item.id === overReserved.materialId)
+      const materialName = material?.name ?? 'Reserved material'
+      setErr(`${materialName}: ${formatQuantity(overReserved.used, material?.unit)} exceeds the ${formatQuantity(overReserved.reserved, material?.unit)} reserved for this order.`)
+      return
+    }
+    submissionInFlight.current = true
     setBusy(true)
     setErr(null)
     try {
@@ -232,16 +257,19 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
     } catch (e2) {
       setErr(errorMessage(e2))
     } finally {
+      submissionInFlight.current = false
       setBusy(false)
     }
   }
 
+  const overReservedMaterial = overReserved && materials.find((material) => material.id === overReserved.materialId)
   return (
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Hammer className="h-5 w-5 text-action" aria-hidden /> Record material use</h2>
-      <p className="mb-4 text-sm text-slate-600">Enter what you actually measured. Saving replaces any earlier record. These numbers become the order's verified outcome.</p>
+      <p className="mb-4 text-sm text-slate-600">Enter what you actually measured. Inventory use cannot exceed the quantities reserved for this order. Saving replaces any earlier record.</p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         {err && <Alert kind="error">{err}</Alert>}
+        {overReserved && <Alert kind="error">{overReservedMaterial?.name ?? 'Reserved material'}: {formatQuantity(overReserved.used, overReservedMaterial?.unit)} exceeds the {formatQuantity(overReserved.reserved, overReservedMaterial?.unit)} reserved for this order.</Alert>}
         {lines.map((l, i) => (
           <div key={l.key} className="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
             <Field label={`Material ${i + 1}`} htmlFor={`u-mat-${l.key}`}>
@@ -250,11 +278,11 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
                 update(l.key, m ? { material_id: m.id, material_type: m.material_type, condition: m.condition, unit: m.unit } : { material_id: '' })
               }}>
                 <option value="">Not from inventory</option>
-                {materials.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.condition})</option>)}
+                {reservedInventory.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.condition}) · reserved {formatQuantity(reserved.get(m.id), m.unit)}</option>)}
               </Select>
             </Field>
-            <Field label={`Used (${l.unit})`} htmlFor={`u-qty-${l.key}`}>
-              <Input id={`u-qty-${l.key}`} type="number" min={0} step="any" value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} />
+            <Field label={`Used (${l.unit})`} htmlFor={`u-qty-${l.key}`} hint={l.material_id ? `Reserved maximum: ${formatQuantity(maxForLine(l), l.unit)}` : 'Not linked to inventory stock.'}>
+              <Input id={`u-qty-${l.key}`} type="number" min={0} step="0.001" max={maxForLine(l)} value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} />
             </Field>
             <Button type="button" variant="danger" onClick={() => setLines(lines.filter((x) => x.key !== l.key))} aria-label={`Remove material ${i + 1}`}><Trash2 className="h-4 w-4" aria-hidden /></Button>
             {!l.material_id && (
@@ -268,7 +296,7 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
         ))}
         <div className="flex flex-wrap justify-between gap-2">
           <Button type="button" variant="ghost" onClick={() => setLines([...lines, { key: Date.now(), material_id: '', material_type: '', condition: 'new', unit: 'kg', quantity: '' }])}><Plus className="h-4 w-4" aria-hidden /> Add material</Button>
-          <Button type="submit" loading={busy}>Save material use</Button>
+          <Button type="submit" loading={busy} disabled={Boolean(overReserved)}>Save material use</Button>
         </div>
       </form>
     </Card>

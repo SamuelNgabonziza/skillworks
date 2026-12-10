@@ -31,7 +31,7 @@ export default function OrdersList() {
   const { data, error, loading } = useLoader(loadOrders, [profile?.id])
   return (
     <>
-      <PageHeader title="Orders" description={isArtisan ? 'Orders customers have placed with your workshop.' : 'Orders you have placed with artisans.'} />
+      <PageHeader title="Orders" description={isArtisan ? 'Orders customers have placed with your workshop.' : 'Orders you have placed with Service Providers.'} />
       {error && <Alert kind="error">{error}</Alert>}
       {loading && !data ? (
         <Spinner />

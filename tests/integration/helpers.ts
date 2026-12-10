@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../src/types/database.types.ts'
 
@@ -25,7 +26,7 @@ let counter = 0
 export async function newUser(role: 'customer' | 'artisan', extraMeta: Record<string, unknown> = {}) {
   counter += 1
   const email = `it-${role}-${runId}-${counter}@example.test`
-  const password = 'Test-password-123'
+  const password = `Test-${randomUUID()}-Aa1!`
   const client = anon()
   const { data, error } = await client.auth.signUp({
     email,

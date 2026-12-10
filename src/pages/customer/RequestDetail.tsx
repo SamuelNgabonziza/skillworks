@@ -5,8 +5,11 @@ import { supabase } from '../../services/supabase.ts'
 import { check, commissionRate, errorMessage, invokeFunction, todayIso, useLoader } from '../../services/api.ts'
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../../components/ui.tsx'
 import { OrderStatus, RequestStatus, RouteBadge, categoryLabels, preferenceLabels } from '../../components/status.tsx'
-import { RequirementsForm, pickRequirements, requirementProblems, type RequirementFields } from '../../components/RequirementsForm.tsx'
+import { RequirementsForm, pickRequirements, requirementProblems } from '../../components/RequirementsForm.tsx'
 import { rankQuotations, type QuoteInput, type RankedQuote } from '../../domain/outcomes.ts'
+import { requestUpdatePayload } from '../../domain/requestPayload.ts'
+import { furnitureFeatureEnabled } from '../../config/features.ts'
+import type { RequirementFields } from '../../types/requirements.ts'
 import type { PlannedMaterial, ScoreComponents } from '../../../supabase/functions/_shared/matching.ts'
 import type { Quotation, QuotationMaterial, RequestMatch, RequestRow, Workshop } from '../../types/app.ts'
 import { formatDate, formatPercent, formatQuantity, formatUGX } from '../../utils/format.ts'
@@ -67,7 +70,7 @@ export default function RequestDetail() {
     }
   }
 
-  const save = () => supabase.from('requests').update(form).eq('id', id).then(check)
+  const save = () => supabase.from('requests').update(requestUpdatePayload(form, furnitureFeatureEnabled)).eq('id', id).then(check)
 
   // Saving an open request discards its matches on the server, so matching runs again.
   const saveOnly = () => run('save', async () => {
@@ -78,7 +81,7 @@ export default function RequestDetail() {
     await save()
     if (request.status === 'open') await invokeFunction('match-request', { request_id: id })
     await reload()
-    setNotice(request.status === 'open' ? 'Requirements saved and artisans re-matched.' : 'Requirements saved.')
+    setNotice(request.status === 'open' ? 'Requirements saved and Service Providers re-matched.' : 'Requirements saved.')
   })
 
   const confirmAndMatch = () => run('confirm', async () => {
@@ -112,7 +115,7 @@ export default function RequestDetail() {
   })
 
   const cancel = () => run('cancel', async () => {
-    if (!window.confirm('Cancel this request? Artisans will no longer be able to quote.')) return
+    if (!window.confirm('Cancel this request? Service Providers will no longer be able to quote.')) return
     check(await supabase.rpc('cancel_request', { p_request_id: id }))
     await reload()
   })
@@ -178,7 +181,7 @@ export default function RequestDetail() {
                 <Button variant="secondary" onClick={saveOnly} loading={busy === 'save'} disabled={busy !== null}>Save changes</Button>
                 <Button onClick={confirmAndMatch} loading={busy === 'confirm'} disabled={busy !== null}>
                   <CheckCircle2 className="h-4 w-4" aria-hidden />
-                  {request.status === 'draft' ? 'Confirm and find artisans' : 'Save and re-run matching'}
+                  {request.status === 'draft' ? 'Confirm and find Service Providers' : 'Save and re-run matching'}
                 </Button>
               </div>
             </>
@@ -222,8 +225,10 @@ function RequirementSummary({ request }: { request: RequestRow }) {
     ['Product', request.product ?? 'Not set'],
     ['Quantity', request.quantity ? String(request.quantity) : 'Not set'],
     ['Dimensions', request.dimensions ?? 'Not set'],
+    ...(furnitureFeatureEnabled && request.request_type === 'repair' ? [['Existing item for repair', request.existing_item_available ? 'Confirmed available' : 'Not confirmed'] as [string, string]] : []),
     ['Colour', request.colour ?? 'Not set'],
     ['Materials', request.required_materials.join(', ') || 'Not set'],
+    ...(furnitureFeatureEnabled && request.product_category === 'furniture' ? [['Furniture skills', (request.required_specialties ?? []).join(', ').replace(/_/g, ' ') || 'No specific skill requested'] as [string, string]] : []),
     ['Preference', preferenceLabels[request.material_preference]],
     ['Budget', request.budget_ugx ? `${formatUGX(request.budget_ugx)}${request.budget_is_mandatory ? ' (hard limit)' : ''}` : 'Not set'],
     ['Deadline', formatDate(request.deadline)],
@@ -238,7 +243,7 @@ function RequirementSummary({ request }: { request: RequestRow }) {
           <dd className="font-medium text-ink">{v}</dd>
         </div>
       ))}
-      <p className="text-xs text-slate-500 sm:col-span-2 lg:col-span-3">Requirements are locked once artisans have quoted, so quotations stay comparable.</p>
+      <p className="text-xs text-slate-500 sm:col-span-2 lg:col-span-3">Requirements are locked once Service Providers have quoted, so quotations stay comparable.</p>
     </dl>
   )
 }
@@ -254,7 +259,7 @@ function MatchesSection({ matches, workshops, canRematch, onRematch, busy }: { m
       </div>
       <p className="mb-4 text-sm text-slate-600">
         Workshops that pass every hard requirement (capability, compatible materials, stock, capacity, deadline), ranked by
-        35% cost, 35% resource conservation, 20% delivery and 10% location. These are not prices or commitments; matched artisans can now send quotations.
+        35% cost, 35% resource conservation, 20% delivery and 10% location. These are not prices or commitments; matched Service Providers can now send quotations.
       </p>
       {eligible.length === 0 ? (
         <EmptyState icon={<ListChecks className="h-6 w-6" />} title="No suitable workshop yet" description="No workshop currently meets all hard requirements. Adjust your requirements or re-run matching later." />
@@ -338,9 +343,9 @@ function QuotationsSection(props: {
   return (
     <Card>
       <h2 className="mb-1 text-lg font-semibold text-ink">Quotations</h2>
-      <p className="mb-4 text-sm text-slate-600">Confirmed prices from artisans, ranked with the same weights using real prices. Accepting one reserves the workshop's materials.</p>
+      <p className="mb-4 text-sm text-slate-600">Confirmed prices from Service Providers, ranked with the same weights using real prices. Accepting one reserves the workshop's materials.</p>
       {ranked.length === 0 ? (
-        <EmptyState icon={<Trophy className="h-6 w-6" />} title="No quotations yet" description="Matched artisans can now review your request and send quotations. This page updates when you refresh." />
+        <EmptyState icon={<Trophy className="h-6 w-6" />} title="No quotations yet" description="Matched Service Providers can now review your request and send quotations. This page updates when you refresh." />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {ranked.map((r) => (
@@ -377,8 +382,8 @@ function QuoteCard({ r, source, workshop, recommended, rate, canAccept, busy, on
         <div><dt className="text-slate-500">Valid until</dt><dd className="font-medium">{formatDate(source.valid_until)}</dd></div>
         <div><dt className="text-slate-500">New material</dt><dd className="font-medium">{formatQuantity(o.new_qty, o.unit)}</dd></div>
         <div><dt className="text-slate-500">Recovered material</dt><dd className="font-medium">{formatQuantity(o.recovered_qty, o.unit)}</dd></div>
-        {o.savings_ugx !== null && <div><dt className="text-slate-500">Saving vs new materials</dt><dd className="font-semibold text-forest">{formatUGX(o.savings_ugx)}</dd></div>}
-        {o.reduction_pct !== null && <div><dt className="text-slate-500">New-material reduction</dt><dd className="font-semibold text-forest">{formatPercent(o.reduction_pct)}</dd></div>}
+        {o.savings_ugx !== null && <div><dt className="text-slate-500">Estimated saving vs new-material quote</dt><dd className="font-semibold text-forest">{formatUGX(o.savings_ugx)}</dd></div>}
+        {o.reduction_pct !== null && <div><dt className="text-slate-500">Estimated new-material reduction</dt><dd className="font-semibold text-forest">{formatPercent(o.reduction_pct)}</dd></div>}
       </dl>
       <p className="mt-3 text-sm text-slate-700"><span className="font-medium">Method:</span> {source.method}</p>
       {source.assumptions && <p className="mt-1 text-sm text-slate-700"><span className="font-medium">Assumptions:</span> {source.assumptions}</p>}
@@ -388,7 +393,7 @@ function QuoteCard({ r, source, workshop, recommended, rate, canAccept, busy, on
         </ul>
       )}
       <p className="mt-2 text-xs text-slate-500">
-        Platform commission {formatPercent(rate * 100)} ({formatUGX(o.commission_ugx)}) is included; the artisan receives {formatUGX(o.artisan_proceeds_ugx)}.
+        Estimated platform commission is {formatPercent(rate * 100)} ({formatUGX(o.commission_ugx)}); estimated provider proceeds before costs are {formatUGX(o.artisan_proceeds_ugx)}. SkillWorks does not process payments.
         {o.reduction_pct === null && source.route !== 'repair' && ' No new-material baseline was provided, so a reduction is not claimed.'}
       </p>
       {canAccept && source.status === 'submitted' && (

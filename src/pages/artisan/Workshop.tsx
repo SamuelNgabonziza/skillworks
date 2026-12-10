@@ -5,12 +5,15 @@ import { supabase } from '../../services/supabase.ts'
 import { check, checkMaybe, errorMessage, useLoader } from '../../services/api.ts'
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea } from '../../components/ui.tsx'
 import { categoryLabels } from '../../components/status.tsx'
+import { furnitureFeatureEnabled } from '../../config/features.ts'
+import { FURNITURE_SPECIALTIES, FURNITURE_SPECIALTY_LABELS } from '../../../supabase/functions/_shared/catalog.ts'
+import { isWoodMaterial } from '../../../supabase/functions/_shared/matching.ts'
 import type { Capability, Material, Workshop } from '../../types/app.ts'
 import type { Database } from '../../types/database.types.ts'
 import { formatQuantity } from '../../utils/format.ts'
 
 type Enums = Database['public']['Enums']
-const CATEGORIES = Object.keys(categoryLabels) as Enums['product_category'][]
+const CATEGORIES = (Object.keys(categoryLabels) as Enums['product_category'][]).filter((category) => furnitureFeatureEnabled || category !== 'furniture')
 const UNITS: Enums['material_unit'][] = ['kg', 'm', 'pieces']
 
 async function loadWorkshop(ownerId: string) {
@@ -100,7 +103,20 @@ function ProfileCard({ workshop, ownerId, onSaved }: { workshop: Workshop | null
 }
 
 function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId: string; capabilities: Capability[]; onChanged: () => Promise<void> }) {
-  const blank = { product_category: 'bags' as Enums['product_category'], service: 'production' as Enums['service_type'], weekly_capacity_units: '', min_lead_time_days: '2', equipment: '', material_per_unit: '', material_unit: 'kg' as Enums['material_unit'] }
+  const visibleCapabilities = capabilities.filter((capability) => furnitureFeatureEnabled || capability.product_category !== 'furniture')
+  const blank = {
+    product_category: 'bags' as Enums['product_category'],
+    service: 'production' as Enums['service_type'],
+    weekly_capacity_units: '',
+    min_lead_time_days: '2',
+    equipment: '',
+    material_per_unit: '',
+    material_unit: 'kg' as Enums['material_unit'],
+    specialties: [] as string[],
+    max_length_cm: '',
+    max_width_cm: '',
+    max_height_cm: '',
+  }
   const [v, setV] = useState(blank)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -110,7 +126,12 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
     setErr(null)
     try {
       const perUnit = v.material_per_unit === '' ? null : Number(v.material_per_unit)
-      check(await supabase.from('workshop_capabilities').insert({
+      const dimensions = [v.max_length_cm, v.max_width_cm, v.max_height_cm].map((value) => value === '' ? null : Number(value))
+      if (!furnitureFeatureEnabled && v.product_category === 'furniture')
+        throw new Error('Furniture capabilities are not available in this release.')
+      if (v.product_category === 'furniture' && dimensions.some((value) => value === null || !Number.isFinite(value) || value <= 0))
+        throw new Error('Declare positive maximum length, width and height in centimetres for furniture.')
+      const base = {
         workshop_id: workshopId,
         product_category: v.product_category,
         service: v.service,
@@ -119,7 +140,15 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
         equipment: v.equipment.trim() || null,
         material_per_unit: perUnit,
         material_unit: perUnit === null ? null : v.material_unit,
-      }))
+      }
+      const row = furnitureFeatureEnabled ? {
+        ...base,
+        specialties: v.specialties,
+        max_length_cm: v.product_category === 'furniture' ? dimensions[0] : null,
+        max_width_cm: v.product_category === 'furniture' ? dimensions[1] : null,
+        max_height_cm: v.product_category === 'furniture' ? dimensions[2] : null,
+      } : base
+      check(await supabase.from('workshop_capabilities').insert(row))
       setV(blank)
       await onChanged()
     } catch (e2) {
@@ -142,19 +171,21 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
   return (
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Factory className="h-5 w-5 text-action" aria-hidden /> Capabilities & capacity</h2>
-      <p className="mb-4 text-sm text-slate-600">For production, declare material use per unit so the matching engine can check your inventory.</p>
+      <p className="mb-4 text-sm text-slate-600">For production, declare material use per unit so the matching engine can check your inventory.{furnitureFeatureEnabled && ' Furniture routes also require declared maximum dimensions.'}</p>
       {err && <div className="mb-3"><Alert kind="error">{err}</Alert></div>}
-      {capabilities.length === 0 ? (
+      {visibleCapabilities.length === 0 ? (
         <p className="mb-4 text-sm text-slate-500">No capabilities yet.</p>
       ) : (
         <ul className="mb-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
-          {capabilities.map((c) => (
+          {visibleCapabilities.map((c) => (
             <li key={c.id} className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium text-ink">{categoryLabels[c.product_category]} · {c.service === 'repair' ? 'Repair' : 'Production'}</p>
                 <p className="text-slate-600">
                   {c.weekly_capacity_units} units/week · lead time {c.min_lead_time_days} days
                   {c.material_per_unit !== null && ` · ${formatQuantity(Number(c.material_per_unit), c.material_unit)} per unit`}
+                  {furnitureFeatureEnabled && c.product_category === 'furniture' && c.max_length_cm != null && ` · max ${c.max_length_cm} × ${c.max_width_cm} × ${c.max_height_cm} cm`}
+                  {furnitureFeatureEnabled && (c.specialties ?? []).length > 0 && ` · ${(c.specialties ?? []).map((skill) => FURNITURE_SPECIALTY_LABELS[skill as keyof typeof FURNITURE_SPECIALTY_LABELS] ?? skill).join(', ')}`}
                   {c.equipment && ` · ${c.equipment}`}
                 </p>
               </div>
@@ -171,13 +202,31 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
         <Field label="Material per unit" htmlFor="cap-per-unit" hint="e.g. 0.2 kg of fabric per bag"><Input id="cap-per-unit" type="number" min={0.0001} step="any" value={v.material_per_unit} onChange={(e) => setV({ ...v, material_per_unit: e.target.value })} /></Field>
         <Field label="Unit" htmlFor="cap-unit"><Select id="cap-unit" value={v.material_unit} onChange={(e) => setV({ ...v, material_unit: e.target.value as Enums['material_unit'] })}>{UNITS.map((u) => <option key={u} value={u}>{u}</option>)}</Select></Field>
         <div className="sm:col-span-2"><Field label="Equipment" htmlFor="cap-eq"><Input id="cap-eq" maxLength={500} value={v.equipment} onChange={(e) => setV({ ...v, equipment: e.target.value })} placeholder="e.g. 2 industrial sewing machines, screen printer" /></Field></div>
+        {furnitureFeatureEnabled && v.product_category === 'furniture' && (
+          <>
+            <fieldset className="sm:col-span-2 text-sm">
+              <legend className="mb-1.5 font-medium text-ink">Furniture skills offered</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {FURNITURE_SPECIALTIES.map((skill) => (
+                  <label key={skill} className="flex items-center gap-1">
+                    <input type="checkbox" checked={v.specialties.includes(skill)} onChange={(e) => setV({ ...v, specialties: e.target.checked ? [...v.specialties, skill] : v.specialties.filter((item) => item !== skill) })} />
+                    {FURNITURE_SPECIALTY_LABELS[skill]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <Field label="Maximum length (cm)" htmlFor="cap-max-length"><Input id="cap-max-length" type="number" min={0.01} step="any" required value={v.max_length_cm} onChange={(e) => setV({ ...v, max_length_cm: e.target.value })} /></Field>
+            <Field label="Maximum width (cm)" htmlFor="cap-max-width"><Input id="cap-max-width" type="number" min={0.01} step="any" required value={v.max_width_cm} onChange={(e) => setV({ ...v, max_width_cm: e.target.value })} /></Field>
+            <Field label="Maximum height (cm)" htmlFor="cap-max-height"><Input id="cap-max-height" type="number" min={0.01} step="any" required value={v.max_height_cm} onChange={(e) => setV({ ...v, max_height_cm: e.target.value })} /></Field>
+          </>
+        )}
         <div className="sm:col-span-2 lg:col-span-4 flex justify-end"><Button type="submit" loading={busy === 'add'}><Plus className="h-4 w-4" aria-hidden /> Add capability</Button></div>
       </form>
     </Card>
   )
 }
 
-const blankMaterial = { name: '', material_type: '', condition: 'recovered' as Enums['material_condition'], unit: 'kg' as Enums['material_unit'], quantity_available: '', quality_grade: 'A' as Enums['quality_grade'], colour: '', suitable_for: ['bags'] as Enums['product_category'][], notes: '' }
+const blankMaterial = { name: '', material_type: '', condition: 'recovered' as Enums['material_condition'], unit: 'kg' as Enums['material_unit'], quantity_available: '', quality_grade: 'A' as Enums['quality_grade'], colour: '', suitable_for: ['bags'] as Enums['product_category'][], structural_suitable: false, notes: '' }
 
 function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: string; materials: Material[]; onChanged: () => Promise<void> }) {
   const [editing, setEditing] = useState<string | null>(null)
@@ -187,7 +236,7 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
 
   function edit(m: Material) {
     setEditing(m.id)
-    setV({ name: m.name, material_type: m.material_type, condition: m.condition, unit: m.unit, quantity_available: String(m.quantity_available), quality_grade: m.quality_grade, colour: m.colour ?? '', suitable_for: m.suitable_for, notes: m.notes ?? '' })
+      setV({ name: m.name, material_type: m.material_type, condition: m.condition, unit: m.unit, quantity_available: String(m.quantity_available), quality_grade: m.quality_grade, colour: m.colour ?? '', suitable_for: m.suitable_for, structural_suitable: m.structural_suitable ?? false, notes: m.notes ?? '' })
   }
 
   async function save(e: FormEvent) {
@@ -195,7 +244,20 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
     setBusy('save')
     setErr(null)
     const type = v.material_type.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-    const row = { name: v.name.trim(), material_type: type, condition: v.condition, unit: v.unit, quantity_available: Number(v.quantity_available), quality_grade: v.quality_grade, colour: v.colour.trim() || null, suitable_for: v.suitable_for, notes: v.notes.trim() || null }
+    const row = {
+      name: v.name.trim(),
+      material_type: type,
+      condition: v.condition,
+      unit: v.unit,
+      quantity_available: Number(v.quantity_available),
+      quality_grade: v.quality_grade,
+      colour: v.colour.trim() || null,
+      suitable_for: v.suitable_for,
+      ...(furnitureFeatureEnabled ? {
+        structural_suitable: v.structural_suitable && v.condition === 'recovered' && v.suitable_for.includes('furniture') && isWoodMaterial({ material_type: type, name: v.name }),
+      } : {}),
+      notes: v.notes.trim() || null,
+    }
     try {
       if (!/^[a-z][a-z0-9_]{1,40}$/.test(type)) throw new Error('Material type must start with a letter, e.g. cotton_canvas')
       if (editing) check(await supabase.from('materials').update(row).eq('id', editing))
@@ -227,7 +289,7 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
   return (
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Boxes className="h-5 w-5 text-action" aria-hidden /> Material inventory</h2>
-      <p className="mb-4 text-sm text-slate-600">Recovered materials are offcuts, deadstock or reclaimed textiles you already hold. Reserved quantities are held for accepted orders.</p>
+      <p className="mb-4 text-sm text-slate-600">Recovered materials are reusable stock you already hold. Reserved quantities are held for accepted orders.{furnitureFeatureEnabled && ' Recovered wood is not considered suitable for furniture structure unless you confirm it.'}</p>
       {err && <div className="mb-3"><Alert kind="error">{err}</Alert></div>}
       {materials.length === 0 ? (
         <EmptyState icon={<Boxes className="h-6 w-6" />} title="No materials yet" description="Add the materials you hold so the matching engine can verify stock." />
@@ -245,7 +307,7 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
                   <td className="p-2">{m.quality_grade}</td>
                   <td className="p-2 text-right">{formatQuantity(Number(m.quantity_available), m.unit)}</td>
                   <td className="p-2 text-right">{formatQuantity(Number(m.quantity_reserved), m.unit)}</td>
-                  <td className="p-2 text-xs">{m.suitable_for.map((c) => categoryLabels[c]).join(', ')}</td>
+                  <td className="p-2 text-xs">{m.suitable_for.filter((c) => furnitureFeatureEnabled || c !== 'furniture').map((c) => categoryLabels[c]).join(', ') || 'No enabled categories'}{furnitureFeatureEnabled && m.structural_suitable && <p className="text-green-700">Structural suitability confirmed</p>}</td>
                   <td className="p-2">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" onClick={() => edit(m)} aria-label={`Edit ${m.name}`}><Pencil className="h-4 w-4" aria-hidden /></Button>
@@ -261,7 +323,7 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
       <form onSubmit={save} className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <p className="font-medium text-ink sm:col-span-2 lg:col-span-4">{editing ? 'Edit material' : 'Add material'}</p>
         <Field label="Name" htmlFor="mat-name"><Input id="mat-name" required minLength={2} maxLength={120} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="e.g. Canvas offcuts" /></Field>
-        <Field label="Material type" htmlFor="mat-type" hint="e.g. cotton_canvas, denim"><Input id="mat-type" required value={v.material_type} onChange={(e) => setV({ ...v, material_type: e.target.value })} /></Field>
+        <Field label="Material type" htmlFor="mat-type" hint="Use the same type for new/recovered equivalents, e.g. timber"><Input id="mat-type" required value={v.material_type} onChange={(e) => setV({ ...v, material_type: e.target.value })} /></Field>
         <Field label="Condition" htmlFor="mat-cond"><Select id="mat-cond" value={v.condition} onChange={(e) => setV({ ...v, condition: e.target.value as Enums['material_condition'] })}><option value="recovered">Recovered</option><option value="new">New</option></Select></Field>
         <Field label="Quality grade" htmlFor="mat-grade" hint="Grade C is not matched for production"><Select id="mat-grade" value={v.quality_grade} onChange={(e) => setV({ ...v, quality_grade: e.target.value as Enums['quality_grade'] })}><option value="A">A</option><option value="B">B</option><option value="C">C</option></Select></Field>
         <Field label="Quantity available" htmlFor="mat-qty"><Input id="mat-qty" type="number" min={0} step="any" required value={v.quantity_available} onChange={(e) => setV({ ...v, quantity_available: e.target.value })} /></Field>
@@ -278,6 +340,12 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
             ))}
           </div>
         </fieldset>
+        {furnitureFeatureEnabled && v.condition === 'recovered' && v.suitable_for.includes('furniture') && isWoodMaterial({ material_type: v.material_type, name: v.name }) && (
+          <label className="flex items-start gap-2 text-sm text-ink sm:col-span-2 lg:col-span-4">
+            <input type="checkbox" className="mt-0.5 h-4 w-4" checked={v.structural_suitable} onChange={(e) => setV({ ...v, structural_suitable: e.target.checked })} />
+            I have checked this recovered wood and confirm it is structurally suitable for the furniture use listed
+          </label>
+        )}
         <div className="sm:col-span-2 lg:col-span-4 flex justify-end gap-2">
           {editing && <Button type="button" variant="secondary" onClick={() => { setEditing(null); setV(blankMaterial) }}>Cancel</Button>}
           <Button type="submit" loading={busy === 'save'}>{editing ? 'Save material' : <><Plus className="h-4 w-4" aria-hidden /> Add material</>}</Button>

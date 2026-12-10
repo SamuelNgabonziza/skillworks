@@ -46,7 +46,7 @@ export default function RequestsList() {
           ))}
         </div>
       ) : (
-        <EmptyState icon={<ClipboardList className="h-6 w-6" />} title="No requests yet" description="Create a request to find local artisans who can repair or produce what you need." action={newLink} />
+        <EmptyState icon={<ClipboardList className="h-6 w-6" />} title="No requests yet" description="Create a request to find a local Service Provider who can repair or make what you need." action={newLink} />
       )}
     </>
   )

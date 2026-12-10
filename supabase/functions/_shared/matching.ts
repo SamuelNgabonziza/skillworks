@@ -10,6 +10,7 @@
 //      score = 0.35 cost + 0.35 conservation + 0.20 delivery + 0.10 location
 //    Each component is normalised to [0, 1]. A component whose input is missing scores a
 //    neutral 0.5 and is listed in `missing`; distances are never invented.
+import type { ProductCategory } from './catalog.ts'
 
 export const ENGINE_VERSION = 'match-v1'
 export const WEIGHTS = { cost: 0.35, conservation: 0.35, delivery: 0.2, location: 0.1 } as const
@@ -22,9 +23,12 @@ export type Preference = 'prefer_recovered' | 'recovered_only' | 'new_only' | 'n
 
 export interface MatchRequest {
   request_type: 'production' | 'repair'
-  product_category: string | null
+  product_category: ProductCategory | null
   quantity: number | null
+  dimensions: string | null
   required_materials: string[]
+  required_specialties: string[]
+  existing_item_available: boolean
   material_preference: Preference
   deadline: string | null
   location_district: string | null
@@ -40,6 +44,7 @@ export interface MatchMaterial {
   quantity_reserved: number
   quality_grade: Grade
   suitable_for: string[]
+  structural_suitable: boolean
 }
 
 export interface MatchCapability {
@@ -49,6 +54,10 @@ export interface MatchCapability {
   min_lead_time_days: number
   material_per_unit: number | null
   material_unit: Unit | null
+  specialties: string[]
+  max_length_cm: number | null
+  max_width_cm: number | null
+  max_height_cm: number | null
 }
 
 export interface MatchWorkshop {
@@ -112,6 +121,52 @@ export function materialTypeMatches(required: string[], material: Pick<MatchMate
   if (wanted.length === 0) return true
   const have = new Set(tokens(`${material.material_type} ${material.name}`))
   return wanted.some((t) => have.has(t))
+}
+
+export function isWoodMaterial(material: Pick<MatchMaterial, 'material_type' | 'name'>): boolean {
+  return /(?:^|[^a-z])(wood|wooden|timber|lumber|board|plywood)(?:$|[^a-z])/i.test(
+    `${material.material_type} ${material.name}`.replace(/[^a-z]+/gi, ' '),
+  )
+}
+
+function toCentimetres(value: number, unit: string): number {
+  if (unit === 'mm') return value / 10
+  if (unit === 'm') return value * 100
+  if (unit === 'in' || unit === 'inch' || unit === 'inches') return value * 2.54
+  return value
+}
+
+/** Parses an explicit length × width × height triplet; unitless dimensions are not assumed. */
+export function parseFurnitureDimensionsCm(value: string | null): [number, number, number] | null {
+  if (!value) return null
+  const dimension = String.raw`(\d+(?:\.\d+)?)\s*(mm|cm|m|in(?:ch(?:es)?)?)?`
+  const match = new RegExp(`^\\s*${dimension}\\s*[x×]\\s*${dimension}\\s*[x×]\\s*${dimension}\\s*$`, 'i').exec(value)
+  if (!match) return null
+  const entries = [
+    { value: Number(match[1]), unit: match[2]?.toLowerCase() ?? null },
+    { value: Number(match[3]), unit: match[4]?.toLowerCase() ?? null },
+    { value: Number(match[5]), unit: match[6]?.toLowerCase() ?? null },
+  ]
+  const trailingUnit = entries[2].unit
+  if (trailingUnit && entries.slice(0, 2).every((entry) => !entry.unit)) {
+    entries.forEach((entry) => { entry.unit = trailingUnit })
+  }
+  if (entries.some((entry) => !entry.unit)) return null
+  const dimensions = entries.map((entry) => toCentimetres(entry.value, entry.unit!))
+  return dimensions.every((n) => Number.isFinite(n) && n > 0) ? dimensions as [number, number, number] : null
+}
+
+function furnitureMaterialFamily(value: string): string {
+  const normalized = value.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
+  if (/\b(wood|wooden|timber|lumber|board|plywood)\b/.test(normalized)) return 'wood'
+  if (/\b(upholstery|fabric|textile|cloth)\b/.test(normalized)) return 'textile'
+  if (/\b(metal|steel|iron|aluminium|aluminum)\b/.test(normalized)) return 'metal'
+  if (/\b(glass)\b/.test(normalized)) return 'glass'
+  return tokens(normalized).join(' ')
+}
+
+function hasUnallocatedFurnitureMaterialTypes(required: string[]): boolean {
+  return new Set(required.map(furnitureMaterialFamily).filter(Boolean)).size > 1
 }
 
 export function daysBetween(fromIso: string, toIso: string): number {
@@ -178,6 +233,25 @@ export function matchRequest(req: MatchRequest, workshops: MatchWorkshop[], toda
     if (!w.is_accepting_orders) common.push('Workshop is not accepting orders')
     if (!req.product_category || !req.quantity) common.push('Request is missing a product category or quantity')
     if (!cap) common.push(`No ${service} capability for ${req.product_category ?? 'this product'}`)
+    if (service === 'repair' && !req.existing_item_available)
+      common.push('Confirm an existing item is available before matching a repair')
+    if (req.product_category === 'furniture') {
+      const requestedDimensions = parseFurnitureDimensionsCm(req.dimensions)
+      if (!requestedDimensions) {
+        common.push('Provide length, width and height with explicit units before matching furniture')
+      } else if (cap) {
+        const limits = [cap.max_length_cm, cap.max_width_cm, cap.max_height_cm]
+        if (limits.some((limit) => limit === null || !Number.isFinite(limit) || limit <= 0)) {
+          common.push('Workshop has not declared maximum furniture dimensions')
+        } else if (requestedDimensions.some((dimension, index) => dimension > Number(limits[index]))) {
+          common.push('Furniture dimensions exceed this workshop capability')
+        }
+      }
+      if (cap && req.required_specialties.some((skill) => !cap.specialties.includes(skill)))
+        common.push('Workshop has not confirmed all required furniture skills')
+      if (req.request_type === 'production' && hasUnallocatedFurnitureMaterialTypes(req.required_materials))
+        common.push('Material quantities for different furniture material types are not declared separately')
+    }
     const estimatedDays = cap && quantity > 0 ? estimateDays(cap, quantity) : null
     if (estimatedDays !== null && daysToDeadline !== null && estimatedDays > daysToDeadline)
       common.push(`Needs about ${estimatedDays} days but the deadline is in ${daysToDeadline} days`)
@@ -201,6 +275,7 @@ export function matchRequest(req: MatchRequest, workshops: MatchWorkshop[], toda
           const compatible = w.materials
             .filter((m) => m.unit === unit && m.suitable_for.includes(req.product_category ?? '') && m.quality_grade !== 'C')
             .filter((m) => m.quantity_available - m.quantity_reserved > 0 && materialTypeMatches(req.required_materials, m))
+            .filter((m) => req.product_category !== 'furniture' || m.condition !== 'recovered' || !isWoodMaterial(m) || m.structural_suitable)
             .sort((a, b) => a.quality_grade.localeCompare(b.quality_grade) || b.quantity_available - b.quantity_reserved - (a.quantity_available - a.quantity_reserved) || a.id.localeCompare(b.id))
           const recoveredPool = compatible.filter((m) => m.condition === 'recovered')
           const newPool = compatible.filter((m) => m.condition === 'new')

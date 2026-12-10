@@ -1,13 +1,44 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'Nunito Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: 'Nunito Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url('@fontsource-variable/nunito/files/nunito-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
 @theme {
-  --color-forest: #14532d;
-  --color-action: #16a34a;
-  --color-action-dark: #15803d;
-  --color-mint: #dcfce7;
-  --color-app: #f8fafc;
-  --color-ink: #0f172a;
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-forest: #24452a;
+  --color-leaf: #668c47;
+  --color-action: #24452a;
+  --color-action-dark: #1b3621;
+  --color-mint: #dce7cc;
+  --color-sage: #dce7cc;
+  --color-timber: #927457;
+  --color-app: #f5f3eb;
+  --color-ink: #1e2a20;
+  --color-slate-50: #fbfaf7;
+  --color-slate-100: #f2f1eb;
+  --color-slate-200: #e4e2d9;
+  --color-slate-300: #d0cec3;
+  --color-slate-400: #aaa99f;
+  --color-slate-500: #6d6e65;
+  --color-slate-600: #5c5d54;
+  --color-slate-700: #41443d;
+  --color-slate-800: #2f332d;
+  --color-slate-900: #1e241f;
+  --font-sans: 'Nunito Variable', Nunito, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 html,
@@ -16,12 +47,22 @@ body,
   min-height: 100%;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   @apply bg-app text-ink antialiased;
   font-family: var(--font-sans);
+  font-feature-settings: 'kern';
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-action);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-leaf);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-sage);
+  color: var(--color-forest);
 }

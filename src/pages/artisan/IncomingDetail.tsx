@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Plus, Send, Trash2, Undo2 } from 'lucide-react'
 import { useAuth } from '../../services/auth.tsx'
@@ -7,6 +7,7 @@ import { check, commissionRate, displayNames, errorMessage, todayIso, useLoader 
 import { Alert, Badge, Button, Card, Field, Input, PageHeader, Select, Spinner, Textarea } from '../../components/ui.tsx'
 import { RouteBadge, categoryLabels, preferenceLabels, routeLabels } from '../../components/status.tsx'
 import { commission } from '../../domain/outcomes.ts'
+import { furnitureFeatureEnabled } from '../../config/features.ts'
 import type { PlannedMaterial } from '../../../supabase/functions/_shared/matching.ts'
 import type { Database } from '../../types/database.types.ts'
 import { formatDate, formatQuantity, formatUGX } from '../../utils/format.ts'
@@ -58,8 +59,10 @@ export default function IncomingDetail() {
     ['Product', request.product ?? 'Not set'],
     ['Quantity', String(request.quantity ?? 'Not set')],
     ['Dimensions', request.dimensions ?? 'Not set'],
+    ...(furnitureFeatureEnabled && request.request_type === 'repair' ? [['Existing item for repair', request.existing_item_available ? 'Confirmed available' : 'Not confirmed'] as [string, string]] : []),
     ['Colour', request.colour ?? 'Not set'],
     ['Materials', request.required_materials.join(', ') || 'Not set'],
+    ...(furnitureFeatureEnabled && request.product_category === 'furniture' ? [['Furniture skills', (request.required_specialties ?? []).join(', ').replace(/_/g, ' ') || 'No specific skill requested'] as [string, string]] : []),
     ['Preference', preferenceLabels[request.material_preference]],
     ['Budget', request.budget_ugx ? `${formatUGX(request.budget_ugx)}${request.budget_is_mandatory ? ' (hard limit)' : ''}` : 'Not set'],
     ['Deadline', formatDate(request.deadline)],
@@ -129,6 +132,7 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [ok, setOk] = useState(false)
+  const submissionInFlight = useRef(false)
 
   function changeRoute(r: Enums['fulfilment_route']) {
     setRoute(r)
@@ -148,7 +152,8 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!route) return
+    if (!route || submissionInFlight.current) return
+    submissionInFlight.current = true
     setBusy(true)
     setErr(null)
     try {
@@ -173,6 +178,7 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
     } catch (e2) {
       setErr(errorMessage(e2))
     } finally {
+      submissionInFlight.current = false
       setBusy(false)
     }
   }
@@ -196,7 +202,9 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
             {routes.map((r) => <option key={r} value={r}>{routeLabels[r]}</option>)}
           </Select>
         </Field>
-        <Field label="Total price (UGX)" htmlFor="q-price" hint={priceNum > 0 ? `Includes ${formatUGX(fee)} platform commission; you receive ${formatUGX(priceNum - fee)}` : 'Including the platform commission'}>
+        <Field label="Total price (UGX)" htmlFor="q-price" hint={priceNum > 0
+          ? `Includes estimated platform commission of ${formatUGX(fee)}; estimated provider proceeds before costs: ${formatUGX(priceNum - fee)}. No payment is processed.`
+          : 'Commission and provider proceeds are estimates; no payment is processed.'}>
           <Input id="q-price" type="number" min={1} required value={price} onChange={(e) => setPrice(e.target.value)} />
         </Field>
         <Field label="Expected completion" htmlFor="q-completion"><Input id="q-completion" type="date" min={todayIso()} max={data.request.deadline ?? undefined} required value={completion} onChange={(e) => setCompletion(e.target.value)} /></Field>

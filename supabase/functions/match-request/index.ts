@@ -16,8 +16,8 @@ Deno.serve(async (req) => {
 
   const [workshops, capabilities, materials] = await Promise.all([
     auth.admin.from('workshops').select('id, name, location_district, offers_delivery, is_accepting_orders'),
-    auth.admin.from('workshop_capabilities').select('workshop_id, product_category, service, weekly_capacity_units, min_lead_time_days, material_per_unit, material_unit'),
-    auth.admin.from('materials').select('id, workshop_id, name, material_type, condition, unit, quantity_available, quantity_reserved, quality_grade, suitable_for'),
+    auth.admin.from('workshop_capabilities').select('workshop_id, product_category, service, weekly_capacity_units, min_lead_time_days, material_per_unit, material_unit, specialties, max_length_cm, max_width_cm, max_height_cm'),
+    auth.admin.from('materials').select('id, workshop_id, name, material_type, condition, unit, quantity_available, quantity_reserved, quality_grade, suitable_for, structural_suitable'),
   ])
   const failed = workshops.error ?? capabilities.error ?? materials.error
   if (failed) return json({ error: 'Could not load workshop data' }, 500)

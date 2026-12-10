@@ -3,7 +3,8 @@
  * Run from a trusted machine only; it needs the service-role key, which must never reach the browser.
  *
  *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
- *   DEMO_CUSTOMER_PASSWORD=... DEMO_ARTISAN_PASSWORD=... npm run seed:demo
+ *   DEMO_CUSTOMER_EMAIL=... DEMO_CUSTOMER_PASSWORD=... \
+ *   DEMO_ARTISAN_EMAIL=... DEMO_ARTISAN_PASSWORD=... npm run seed:demo
  *
  * Idempotent: re-running resets passwords and, when the workshop has no live orders,
  * restores the demo inventory so the flagship transaction can be demonstrated again.
@@ -22,12 +23,12 @@ const url = env('SUPABASE_URL')
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
 const accounts = {
   customer: {
-    email: env('DEMO_CUSTOMER_EMAIL', 'demo.customer@skillworks.example'),
+    email: env('DEMO_CUSTOMER_EMAIL'),
     password: env('DEMO_CUSTOMER_PASSWORD'),
     fullName: 'Grace Namutebi (demo)',
   },
   artisan: {
-    email: env('DEMO_ARTISAN_EMAIL', 'demo.artisan@skillworks.example'),
+    email: env('DEMO_ARTISAN_EMAIL'),
     password: env('DEMO_ARTISAN_PASSWORD'),
     fullName: 'Moses Okello (demo)',
   },
