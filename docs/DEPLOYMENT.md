@@ -14,8 +14,40 @@ Deployment and merging into `main` require the owner's approval. This document d
 | JavaScript bundle | `index-B465RVZJ.js` | same bundle |
 
 Both projects build the same `main` commit. The duplicate was built without `PUBLIC_SITE_URL`, so it has no canonical
-or sitemap. The reported `DNS_PROBE_FINISHED_NXDOMAIN` could not be reproduced from public resolvers; a local resolver
-or network cache on the affected devices is the likely cause, but this is unconfirmed.
+or sitemap.
+
+### Mobile `DNS_PROBE_FINISHED_NXDOMAIN` (investigated 2026-12-11)
+Owner evidence: the site loads on a PC; an Android phone on its default (carrier) DNS gets
+`DNS_PROBE_FINISHED_NXDOMAIN`; setting Android Private DNS to `dns.google` fixes it immediately.
+
+Measured from outside the affected network:
+- `vercel.app` is served by Vercel's authoritative servers `ns1–ns4.vercel-dns-3.com`. All four return two A
+  records for `skillworksfortisa.vercel.app` (TTL 300). There is no AAAA record, as for all `*.vercel.app` names.
+  `vercel.app` is not DNSSEC-signed (no DS record), so validation failures are ruled out.
+- 14 public resolvers (Google, Cloudflare including filtered 1.1.1.2/1.1.1.3, Quad9, OpenDNS incl. FamilyShield,
+  AdGuard, CleanBrowsing, Control D, Level3, Verisign, Yandex) answer NOERROR with Vercel addresses.
+- The authoritative servers also answer correctly for EDNS client subnets in several African/Ugandan address blocks.
+- SOA: negative-cache value 86,400 s, SOA TTL 900 s. A standards-compliant resolver keeps a "name does not exist"
+  answer for at most 15 minutes; a resolver that uses the SOA minimum can keep it for up to 24 hours.
+
+Conclusion: the authoritative records and the Vercel domain assignment are correct. The failure is in the mobile
+carrier's recursive resolver (a stale negative cache or carrier-side filtering of the name or of `vercel.app`). No
+Vercel project or DNS setting controls how a carrier resolves a `*.vercel.app` name, so there is nothing to change in
+Vercel for this address.
+
+Owner-side next steps (no change to the production address):
+1. On the phone with default DNS, open in Chrome incognito: `https://skillworks-xi.vercel.app`,
+   `https://vercel.com` and `https://nextjs.org`. If every Vercel-hosted site fails, the carrier is filtering Vercel;
+   if only `skillworksfortisa` fails, the carrier holds a stale cached answer.
+2. Toggle airplane mode for 10 seconds to clear the phone's own DNS cache and retry.
+3. Connect the PC to the phone's mobile hotspot, then run `nslookup skillworksfortisa.vercel.app` and
+   `nslookup skillworksfortisa.vercel.app 8.8.8.8`. Then run Vercel's debug script there
+   (`Invoke-RestMethod -Uri https://raw.githubusercontent.com/vercel-support/vercel-connect-debug/main/vercel-debug.ps1 | Invoke-Expression | tee vercel-debug.txt`).
+4. Send `vercel-debug.txt`, the carrier name, the time (EAT) and the site URL to Vercel Support
+   (vercel.com/help). Report the `nslookup` output to the carrier's support as a DNS fault.
+5. If the carrier filters `vercel.app` or does not fix its resolver, the Vercel-side remedy is a custom domain added to
+   the same project. It needs a domain purchase (owner approval), Supabase Auth redirect and Search Console updates, and
+   `skillworksfortisa.vercel.app` stays working.
 
 Supabase Auth (read-only check): site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes
 `https://skillworksfortisa.vercel.app/**` and `localhost:5173`; email confirmation on. No hosted setting was changed.
