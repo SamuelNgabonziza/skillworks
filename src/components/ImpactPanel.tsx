@@ -15,6 +15,7 @@ function Metric({ label, value, note, highlight }: { label: string; value: strin
 /** Outcomes recorded at completion from measured material usage; nothing here is estimated. */
 export function ImpactPanel({ impact, viewer }: { impact: ImpactRecord; viewer: 'customer' | 'artisan' }) {
   const unit = impact.unit
+  const otherUnits = otherUnitTotals(impact)
   const baseline = impact.baseline_new_material_qty === null ? null : Number(impact.baseline_new_material_qty)
   return (
     <section className="rounded-xl border border-green-200 bg-mint/40 p-5" data-testid="impact">
@@ -32,6 +33,12 @@ export function ImpactPanel({ impact, viewer }: { impact: ImpactRecord; viewer: 
           highlight={impact.new_material_reduction_pct !== null}
         />
       </div>
+      {otherUnits.length > 0 && (
+        <p className="-mt-2 mb-4 text-sm text-slate-700" data-testid="impact-other-units">
+          Also measured, reported separately without conversion:{' '}
+          {otherUnits.map((u) => `${formatQuantity(u.recovered_qty, u.unit)} recovered, ${formatQuantity(u.new_qty, u.unit)} new`).join('; ')}.
+        </p>
+      )}
       <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-ink"><Wallet className="h-4 w-4" aria-hidden /> Money</h3>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Order value" value={formatUGX(impact.order_value_ugx)} />
@@ -50,4 +57,12 @@ export function ImpactPanel({ impact, viewer }: { impact: ImpactRecord; viewer: 
       </div>
     </section>
   )
+}
+
+/** Measured material in units other than the comparison unit; never converted into it. */
+export function otherUnitTotals(impact: Pick<ImpactRecord, 'other_units'>): { unit: string; recovered_qty: number; new_qty: number }[] {
+  const raw = Array.isArray(impact.other_units) ? impact.other_units : []
+  return raw.flatMap((u) => (u && typeof u === 'object' && !Array.isArray(u) && typeof u.unit === 'string'
+    ? [{ unit: u.unit, recovered_qty: Number(u.recovered_qty ?? 0), new_qty: Number(u.new_qty ?? 0) }]
+    : []))
 }

@@ -6,6 +6,7 @@ import { supabase } from '../services/supabase.ts'
 import { check, checkMaybe, useLoader } from '../services/api.ts'
 import { Alert, Card, EmptyState, PageHeader, Spinner } from '../components/ui.tsx'
 import type { ImpactRecord } from '../types/app.ts'
+import { otherUnitTotals } from '../components/ImpactPanel.tsx'
 import { formatPercent, formatQuantity, formatUGX } from '../utils/format.ts'
 
 const ACTIVE = ['pending_acceptance', 'accepted', 'in_progress', 'ready_for_confirmation'] as const
@@ -23,6 +24,12 @@ export function summarizeImpact(records: ImpactRecord[]) {
       t.reduction += Number(r.new_material_reduction_qty)
     }
     byUnit.set(r.unit, t)
+    for (const o of otherUnitTotals(r)) {
+      const u = byUnit.get(o.unit) ?? { recovered: 0, newUsed: 0, baseline: 0, reduction: 0 }
+      u.recovered += o.recovered_qty
+      u.newUsed += o.new_qty
+      byUnit.set(o.unit, u)
+    }
   }
   return {
     orders: records.length,

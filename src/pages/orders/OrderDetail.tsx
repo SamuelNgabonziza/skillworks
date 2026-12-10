@@ -222,6 +222,15 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
     setBusy(true)
     setErr(null)
     try {
+      const used = new Map<string, number>()
+      for (const l of lines) if (l.material_id && Number(l.quantity) > 0) used.set(l.material_id, (used.get(l.material_id) ?? 0) + Number(l.quantity))
+      for (const [materialId, qty] of used) {
+        const reserved = snapshot.materials.filter((m) => m.material_id === materialId).reduce((sum, m) => sum + Number(m.quantity), 0)
+        if (qty > reserved) {
+          const m = materials.find((x) => x.id === materialId)
+          throw new Error(`Recorded use of ${m?.name ?? 'this material'} (${formatQuantity(qty, m?.unit ?? '')}) exceeds the ${formatQuantity(reserved, m?.unit ?? '')} reserved for this order. Extra inventory needs a new quotation.`)
+        }
+      }
       const items = lines
         .filter((l) => Number(l.quantity) > 0)
         .map((l) => (l.material_id
@@ -239,7 +248,7 @@ function UsageForm({ orderId, snapshot, materials, onSaved }: { orderId: string;
   return (
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Hammer className="h-5 w-5 text-action" aria-hidden /> Record material use</h2>
-      <p className="mb-4 text-sm text-slate-600">Enter what you actually measured. Saving replaces any earlier record. These numbers become the order's verified outcome.</p>
+      <p className="mb-4 text-sm text-slate-600">Enter what you actually measured, up to the quantity reserved for each inventory material. Saving replaces any earlier record. These numbers become the order's verified outcome.</p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         {err && <Alert kind="error">{err}</Alert>}
         {lines.map((l, i) => (

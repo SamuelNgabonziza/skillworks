@@ -124,3 +124,38 @@ describe('expired quotations', () => {
     expect(del.data).toHaveLength(1)
   })
 })
+
+describe('usage cap and per-unit impact', () => {
+  async function startedOrder() {
+    const { shop, customer, quote } = await circularOrder()
+    const id = (await customer.client.rpc('accept_quotation', { p_quotation_id: quote.id })).data!.id
+    await shop.artisan.client.rpc('respond_to_order', { p_order_id: id, p_accept: true })
+    await shop.artisan.client.rpc('start_order', { p_order_id: id })
+    return { shop, customer, id }
+  }
+
+  it('rejects inventory use above the quantity reserved for the order', async () => {
+    const { shop, id } = await startedOrder()
+    const over = await shop.artisan.client.rpc('record_material_usage', { p_order_id: id, p_items: [{ material_id: shop.recovered.id, quantity_used: 3.5 }] })
+    expect(over.error?.message).toMatch(/exceeds the 3 kg reserved for this order/)
+    const unreserved = await shop.artisan.client.from('materials').insert({ workshop_id: shop.workshop.id, name: 'Spare canvas', material_type: 'cotton_canvas', condition: 'recovered', unit: 'kg', quantity_available: 5, quality_grade: 'A', suitable_for: ['bags'] }).select().single()
+    const notQuoted = await shop.artisan.client.rpc('record_material_usage', { p_order_id: id, p_items: [{ material_id: unreserved.data!.id, quantity_used: 1 }] })
+    expect(notQuoted.error?.message).toMatch(/exceeds the 0 kg reserved/)
+    const exact = await shop.artisan.client.rpc('record_material_usage', { p_order_id: id, p_items: [{ material_id: shop.recovered.id, quantity_used: 3 }, { material_id: shop.fresh.id, quantity_used: 0.5 }] })
+    expect(exact.error).toBeNull()
+  })
+
+  it('keeps material measured in other units separate in the impact record', async () => {
+    const { shop, customer, id } = await startedOrder()
+    const usage = await shop.artisan.client.rpc('record_material_usage', { p_order_id: id, p_items: [
+      { material_id: shop.recovered.id, quantity_used: 3 }, { material_id: shop.fresh.id, quantity_used: 1 },
+      { material_type: 'zip', condition: 'new', unit: 'pieces', quantity_used: 20 },
+    ] })
+    expect(usage.error).toBeNull()
+    await shop.artisan.client.rpc('mark_order_ready', { p_order_id: id })
+    const impact = await customer.client.rpc('confirm_order_completion', { p_order_id: id })
+    expect(impact.error).toBeNull()
+    expect(impact.data).toMatchObject({ unit: 'kg', recovered_material_qty: 3, actual_new_material_qty: 1, new_material_reduction_pct: 75 })
+    expect(impact.data!.other_units).toEqual([{ unit: 'pieces', recovered_qty: 0, new_qty: 20 }])
+  })
+})
