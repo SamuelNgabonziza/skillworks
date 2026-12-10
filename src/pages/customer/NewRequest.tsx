@@ -167,7 +167,7 @@ export default function NewRequest() {
                     <ImagePlus className="h-4 w-4 shrink-0" aria-hidden />
                     <span className="truncate">{file ? file.name : 'Choose an image'}</span>
                   </label>
-                  <input id="nr-image" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy !== null} />
+                  <input id="nr-image" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onClick={(e) => { e.currentTarget.value = '' }} onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy !== null} />
                   {file && <button type="button" className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-bold text-forest hover:underline disabled:text-slate-400" onClick={() => setFile(null)} disabled={busy !== null}><X className="h-3 w-3" aria-hidden /> Remove image</button>}
                 </Field>
               </div>
