@@ -105,7 +105,7 @@ export default function IncomingDetail() {
         )}
 
         {request.status === 'open' ? (
-          <QuoteForm key={data.quotations.map((q) => q.id + q.status).join()} data={data} onSubmitted={reload} />
+          <QuoteForm data={data} onSubmitted={reload} />
         ) : (
           <Alert kind="info">This request is no longer open for quotations.</Alert>
         )}
@@ -142,6 +142,19 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
     const c = (m?.score_components as { needed_qty?: number | null; unit?: Enums['material_unit'] | null } | undefined) ?? {}
     setBaseline(r === 'recovered_production' && c.needed_qty ? String(c.needed_qty) : '')
     if (c.unit) setBaselineUnit(c.unit)
+  }
+
+  if (ok) {
+    return (
+      <Card>
+        <Alert kind="success" title="Quotation sent">The customer can now review your offer.</Alert>
+        {routes.length > 0 ? (
+          <Button className="mt-4" onClick={() => { changeRoute(routes[0]); setOk(false) }}>
+            <Plus className="h-4 w-4" aria-hidden /> Add alternative quotation
+          </Button>
+        ) : <p className="mt-3 text-sm text-slate-600">You have quoted on every matched route.</p>}
+      </Card>
+    )
   }
 
   if (routes.length === 0)
@@ -196,7 +209,6 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
       </p>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         {err && <div className="sm:col-span-2"><Alert kind="error">{err}</Alert></div>}
-        {ok && <div className="sm:col-span-2"><Alert kind="success">Quotation sent to the customer.</Alert></div>}
         <Field label="Route" htmlFor="q-route">
           <Select id="q-route" value={route} onChange={(e) => changeRoute(e.target.value as Enums['fulfilment_route'])}>
             {routes.map((r) => <option key={r} value={r}>{routeLabels[r]}</option>)}

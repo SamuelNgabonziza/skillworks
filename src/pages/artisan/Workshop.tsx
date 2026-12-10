@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Boxes, Factory, Pencil, Plus, Store, Trash2 } from 'lucide-react'
 import { useAuth } from '../../services/auth.tsx'
 import { supabase } from '../../services/supabase.ts'
 import { check, checkMaybe, errorMessage, useLoader } from '../../services/api.ts'
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea } from '../../components/ui.tsx'
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { categoryLabels } from '../../components/status.tsx'
 import { furnitureFeatureEnabled } from '../../config/features.ts'
 import { FURNITURE_SPECIALTIES, FURNITURE_SPECIALTY_LABELS } from '../../../supabase/functions/_shared/catalog.ts'
@@ -59,8 +60,18 @@ function ProfileCard({ workshop, ownerId, onSaved }: { workshop: Workshop | null
   })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null)
+  const submissionInFlight = useRef(false)
+  const unchanged = Boolean(workshop)
+    && v.name === workshop?.name
+    && v.description === (workshop?.description ?? '')
+    && v.location_district === (workshop?.location_district ?? '')
+    && v.location_detail === (workshop?.location_detail ?? '')
+    && v.offers_delivery === workshop?.offers_delivery
+    && v.is_accepting_orders === workshop?.is_accepting_orders
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (submissionInFlight.current) return
+    submissionInFlight.current = true
     setBusy(true)
     setMsg(null)
     const row = {
@@ -79,6 +90,7 @@ function ProfileCard({ workshop, ownerId, onSaved }: { workshop: Workshop | null
     } catch (err) {
       setMsg({ kind: 'error', text: errorMessage(err) })
     } finally {
+      submissionInFlight.current = false
       setBusy(false)
     }
   }
@@ -96,7 +108,7 @@ function ProfileCard({ workshop, ownerId, onSaved }: { workshop: Workshop | null
           <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={v.is_accepting_orders} onChange={(e) => setV({ ...v, is_accepting_orders: e.target.checked })} /> Accepting new orders</label>
         </div>
         <div className="sm:col-span-2"><Field label="Description" htmlFor="ws-desc"><Textarea id="ws-desc" maxLength={2000} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field></div>
-        <div className="sm:col-span-2 flex justify-end"><Button type="submit" loading={busy}>{workshop ? 'Save profile' : 'Create workshop'}</Button></div>
+        <div className="sm:col-span-2 flex justify-end"><Button type="submit" loading={busy} disabled={Boolean(workshop && unchanged)}>{workshop ? 'Save profile' : 'Create workshop'}</Button></div>
       </form>
     </Card>
   )
@@ -120,8 +132,12 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
   const [v, setV] = useState(blank)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [confirmation, setConfirmation] = useState<{ title: string; description: string; confirmLabel: string; action: () => Promise<void> } | null>(null)
+  const submissionInFlight = useRef(false)
   async function add(e: FormEvent) {
     e.preventDefault()
+    if (submissionInFlight.current) return
+    submissionInFlight.current = true
     setBusy('add')
     setErr(null)
     try {
@@ -154,6 +170,7 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
     } catch (e2) {
       setErr(errorMessage(e2).includes('duplicate') ? 'You already have this capability.' : errorMessage(e2))
     } finally {
+      submissionInFlight.current = false
       setBusy(null)
     }
   }
@@ -162,13 +179,23 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
     try {
       check(await supabase.from('workshop_capabilities').delete().eq('id', id))
       await onChanged()
+      setConfirmation(null)
     } catch (e2) {
       setErr(errorMessage(e2))
     } finally {
       setBusy(null)
     }
   }
+  function askToRemove(capability: Capability) {
+    setConfirmation({
+      title: 'Remove this capability?',
+      description: `${categoryLabels[capability.product_category]} · ${capability.service === 'repair' ? 'Repair' : 'Production'} will no longer be matched to new requests.`,
+      confirmLabel: 'Remove capability',
+      action: () => remove(capability.id),
+    })
+  }
   return (
+    <>
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Factory className="h-5 w-5 text-action" aria-hidden /> Capabilities & capacity</h2>
       <p className="mb-4 text-sm text-slate-600">For production, declare material use per unit so the matching engine can check your inventory.{furnitureFeatureEnabled && ' Furniture routes also require declared maximum dimensions.'}</p>
@@ -189,7 +216,7 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
                   {c.equipment && ` · ${c.equipment}`}
                 </p>
               </div>
-              <Button variant="danger" onClick={() => remove(c.id)} loading={busy === c.id} aria-label={`Remove ${c.product_category} ${c.service}`}><Trash2 className="h-4 w-4" aria-hidden /></Button>
+              <Button variant="danger" onClick={() => askToRemove(c)} disabled={busy !== null} aria-label={`Remove ${c.product_category} ${c.service}`}><Trash2 className="h-4 w-4" aria-hidden /></Button>
             </li>
           ))}
         </ul>
@@ -223,6 +250,16 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
         <div className="sm:col-span-2 lg:col-span-4 flex justify-end"><Button type="submit" loading={busy === 'add'}><Plus className="h-4 w-4" aria-hidden /> Add capability</Button></div>
       </form>
     </Card>
+    <ConfirmDialog
+      open={confirmation !== null}
+      title={confirmation?.title ?? ''}
+      description={confirmation?.description ?? ''}
+      confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
+      busy={busy !== null}
+      onCancel={() => setConfirmation(null)}
+      onConfirm={() => { if (confirmation) void confirmation.action() }}
+    />
+    </>
   )
 }
 
@@ -233,6 +270,20 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
   const [v, setV] = useState(blankMaterial)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [confirmation, setConfirmation] = useState<{ title: string; description: string; confirmLabel: string; action: () => Promise<void> } | null>(null)
+  const submissionInFlight = useRef(false)
+  const original = materials.find((material) => material.id === editing)
+  const unchanged = Boolean(original)
+    && v.name === original?.name
+    && v.material_type === original?.material_type
+    && v.condition === original?.condition
+    && v.unit === original?.unit
+    && Number(v.quantity_available) === Number(original?.quantity_available)
+    && v.quality_grade === original?.quality_grade
+    && v.colour === (original?.colour ?? '')
+    && JSON.stringify(v.suitable_for) === JSON.stringify(original?.suitable_for)
+    && v.structural_suitable === (original?.structural_suitable ?? false)
+    && v.notes === (original?.notes ?? '')
 
   function edit(m: Material) {
     setEditing(m.id)
@@ -241,6 +292,8 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
 
   async function save(e: FormEvent) {
     e.preventDefault()
+    if (submissionInFlight.current) return
+    submissionInFlight.current = true
     setBusy('save')
     setErr(null)
     const type = v.material_type.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
@@ -269,16 +322,17 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
       const m = errorMessage(e2)
       setErr(m.includes('materials_reserved_le_available') ? 'Quantity cannot be lower than the amount reserved for orders.' : m)
     } finally {
+      submissionInFlight.current = false
       setBusy(null)
     }
   }
 
   async function remove(m: Material) {
-    if (!window.confirm(`Remove ${m.name} from your inventory?`)) return
     setBusy(m.id)
     try {
       check(await supabase.from('materials').delete().eq('id', m.id))
       await onChanged()
+      setConfirmation(null)
     } catch (e2) {
       setErr(errorMessage(e2))
     } finally {
@@ -286,7 +340,17 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
     }
   }
 
+  function askToRemove(m: Material) {
+    setConfirmation({
+      title: 'Remove this material?',
+      description: `${m.name} will be removed from your workshop inventory.`,
+      confirmLabel: 'Remove material',
+      action: () => remove(m),
+    })
+  }
+
   return (
+    <>
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Boxes className="h-5 w-5 text-action" aria-hidden /> Material inventory</h2>
       <p className="mb-4 text-sm text-slate-600">Recovered materials are reusable stock you already hold. Reserved quantities are held for accepted orders.{furnitureFeatureEnabled && ' Recovered wood is not considered suitable for furniture structure unless you confirm it.'}</p>
@@ -311,7 +375,7 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
                   <td className="p-2">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" onClick={() => edit(m)} aria-label={`Edit ${m.name}`}><Pencil className="h-4 w-4" aria-hidden /></Button>
-                      <Button variant="danger" onClick={() => remove(m)} loading={busy === m.id} disabled={Number(m.quantity_reserved) > 0} aria-label={`Remove ${m.name}`}><Trash2 className="h-4 w-4" aria-hidden /></Button>
+                      <Button variant="danger" onClick={() => askToRemove(m)} disabled={busy !== null || Number(m.quantity_reserved) > 0} aria-label={`Remove ${m.name}`}><Trash2 className="h-4 w-4" aria-hidden /></Button>
                     </div>
                   </td>
                 </tr>
@@ -348,9 +412,19 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
         )}
         <div className="sm:col-span-2 lg:col-span-4 flex justify-end gap-2">
           {editing && <Button type="button" variant="secondary" onClick={() => { setEditing(null); setV(blankMaterial) }}>Cancel</Button>}
-          <Button type="submit" loading={busy === 'save'}>{editing ? 'Save material' : <><Plus className="h-4 w-4" aria-hidden /> Add material</>}</Button>
+          <Button type="submit" loading={busy === 'save'} disabled={Boolean(editing && unchanged)}>{editing ? 'Save material' : <><Plus className="h-4 w-4" aria-hidden /> Add material</>}</Button>
         </div>
       </form>
     </Card>
+    <ConfirmDialog
+      open={confirmation !== null}
+      title={confirmation?.title ?? ''}
+      description={confirmation?.description ?? ''}
+      confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
+      busy={busy !== null}
+      onCancel={() => setConfirmation(null)}
+      onConfirm={() => { if (confirmation) void confirmation.action() }}
+    />
+    </>
   )
 }

@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, Bot, CheckCircle2, ListChecks, PencilLine, RefreshCw, Sparkles, Trophy, XCircle } from 'lucide-react'
 import { supabase } from '../../services/supabase.ts'
 import { check, commissionRate, errorMessage, invokeFunction, todayIso, useLoader } from '../../services/api.ts'
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner } from '../../components/ui.tsx'
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { OrderStatus, RequestStatus, RouteBadge, categoryLabels, preferenceLabels } from '../../components/status.tsx'
 import { RequirementsForm, pickRequirements, requirementProblems } from '../../components/RequirementsForm.tsx'
 import { rankQuotations, type QuoteInput, type RankedQuote } from '../../domain/outcomes.ts'
 import { requestUpdatePayload } from '../../domain/requestPayload.ts'
+import { remainingMissingInformation } from '../../domain/requestReview.ts'
 import { furnitureFeatureEnabled } from '../../config/features.ts'
 import type { RequirementFields } from '../../types/requirements.ts'
 import type { PlannedMaterial, ScoreComponents } from '../../../supabase/functions/_shared/matching.ts'
@@ -44,9 +46,15 @@ export default function RequestDetail() {
   const [busy, setBusy] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(flash.aiError ?? null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [confirmation, setConfirmation] = useState<{ title: string; description: string; confirmLabel: string; action: () => Promise<void> } | null>(null)
+  const actionInFlight = useRef(false)
 
   useEffect(() => {
-    if (data) setForm(pickRequirements(data.request))
+    if (data) {
+      setForm(pickRequirements(data.request))
+      setEditing(data.request.status === 'draft' || !data.request.requirements_confirmed_at)
+    }
   }, [data])
 
   if (loading && !data) return <Spinner />
@@ -54,10 +62,16 @@ export default function RequestDetail() {
   if (!data || !form) return null
   const { request } = data
   const activeQuotes = data.quotations.filter((q) => q.status === 'submitted' || q.status === 'accepted')
+  const availableQuotes = data.quotations.filter((q) => q.status === 'submitted')
   const editable = (request.status === 'draft' || request.status === 'open') && activeQuotes.length === 0
+  const editorOpen = editable && (editing || request.status === 'draft' || !request.requirements_confirmed_at)
+  const hasChanges = JSON.stringify(pickRequirements(request)) !== JSON.stringify(form)
+  const problems = requirementProblems(form)
   const liveOrder = data.orders.find((o) => o.status !== 'rejected' && o.status !== 'cancelled')
 
   async function run(label: string, action: () => Promise<void>) {
+    if (actionInFlight.current) return
+    actionInFlight.current = true
     setBusy(label)
     setActionError(null)
     setNotice(null)
@@ -66,6 +80,7 @@ export default function RequestDetail() {
     } catch (e) {
       setActionError(errorMessage(e))
     } finally {
+      actionInFlight.current = false
       setBusy(null)
     }
   }
@@ -115,15 +130,42 @@ export default function RequestDetail() {
   })
 
   const cancel = () => run('cancel', async () => {
-    if (!window.confirm('Cancel this request? Service Providers will no longer be able to quote.')) return
     check(await supabase.rpc('cancel_request', { p_request_id: id }))
     await reload()
+    setConfirmation(null)
   })
 
   const accept = (quotationId: string) => run(`accept-${quotationId}`, async () => {
     const order = check(await supabase.rpc('accept_quotation', { p_quotation_id: quotationId }))
+    setConfirmation(null)
     navigate(`/app/orders/${order.id}`)
   })
+
+  const askToCancel = () => setConfirmation({
+    title: 'Cancel this request?',
+    description: 'Service Providers will no longer be able to submit quotations for it.',
+    confirmLabel: 'Cancel request',
+    action: cancel,
+  })
+
+  const askToConfirmRequest = () => setConfirmation({
+    title: 'Share this request with Service Providers?',
+    description: 'Your confirmed requirements will be matched against workshop skills and available materials. They will be locked once a quotation is submitted.',
+    confirmLabel: 'Confirm and find providers',
+    action: confirmAndMatch,
+  })
+
+  const askToAccept = (quotationId: string) => {
+    const quote = data.quotations.find((item) => item.id === quotationId)
+    if (!quote) return
+    setConfirmation({
+      title: 'Accept this quotation?',
+      description: `${data.workshops[quote.workshop_id]?.name ?? 'This Service Provider'} will be booked for ${formatUGX(quote.total_price_ugx)}. Accepting reserves the quoted materials and creates an order.`,
+      confirmLabel: 'Accept quotation',
+      action: () => accept(quotationId),
+    })
+  }
+  const missingInformation = remainingMissingInformation(request.missing_information, form)
 
   return (
     <>
@@ -134,7 +176,7 @@ export default function RequestDetail() {
           <>
             <RequestStatus status={request.status} />
             {(request.status === 'draft' || request.status === 'open') && (
-              <Button variant="danger" onClick={cancel} loading={busy === 'cancel'} disabled={busy !== null}>
+              <Button variant="danger" onClick={askToCancel} disabled={busy !== null}>
                 <XCircle className="h-4 w-4" aria-hidden /> Cancel request
               </Button>
             )}
@@ -144,6 +186,17 @@ export default function RequestDetail() {
       <div className="flex flex-col gap-5">
         {actionError && <Alert kind="error" title={flash.aiError === actionError ? 'AI extraction unavailable' : undefined}>{actionError}{flash.aiError === actionError && ' You can fill in the requirements below yourself.'}</Alert>}
         {notice && <Alert kind="success">{notice}</Alert>}
+        {availableQuotes.length > 0 && (
+          <Card className="flex flex-wrap items-center justify-between gap-3 border-leaf bg-mint/50 py-3">
+            <div>
+              <p className="font-extrabold text-forest">{availableQuotes.length} quotation{availableQuotes.length === 1 ? '' : 's'} ready to compare</p>
+              <p className="text-xs text-slate-600">View price, timing and materials without scrolling through the full request.</p>
+            </div>
+            <a href="#quotations" className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-forest px-3 py-2 text-sm font-bold text-white hover:bg-action-dark">
+              Compare quotations <ArrowRight className="h-4 w-4" aria-hidden />
+            </a>
+          </Card>
+        )}
         {liveOrder && (
           <Alert kind="info" title="Order placed">
             <Link to={`/app/orders/${liveOrder.id}`} className="inline-flex items-center gap-1 font-semibold underline">
@@ -163,30 +216,41 @@ export default function RequestDetail() {
           <p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
             <span className="font-medium">Your description:</span> {request.raw_description}
           </p>
-          {request.missing_information.length > 0 && editable && (
-            <div className="mb-4"><Alert kind="info" title="Missing information">{request.missing_information.join('; ')}</Alert></div>
+          {missingInformation.length > 0 && editorOpen && (
+            <div className="mb-4"><Alert kind="info" title="Still needed">{missingInformation.join('; ')}</Alert></div>
           )}
-          {request.image_observations.length > 0 && (
-            <div className="mb-4"><Alert kind="info" title="Image observations (uncertain)">{request.image_observations.join('; ')}</Alert></div>
+          {request.image_observations.length > 0 && editorOpen && (
+            <details className="mb-4 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+              <summary className="cursor-pointer font-semibold text-slate-700">Image observations (uncertain)</summary>
+              <p className="mt-2 text-slate-600">{request.image_observations.join('; ')}</p>
+            </details>
           )}
-          {editable ? (
+          {editorOpen ? (
             <>
+              {request.status === 'open' && <p className="mb-2 text-xs text-slate-600">Changes will refresh your preliminary matches. Requirements lock when a Service Provider submits a quotation.</p>}
               <RequirementsForm key={formKey} value={form} onChange={setForm} disabled={busy !== null} />
+              {problems.length > 0 && <Alert kind="info" title="Complete required details">{problems.join('. ')}</Alert>}
               <div className="mt-5 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                {request.status === 'open' && (
+                  <Button variant="ghost" onClick={() => { setForm(pickRequirements(request)); setEditing(false) }} disabled={busy !== null}>Discard edits</Button>
+                )}
                 {request.status === 'draft' && (
                   <Button variant="ghost" onClick={retryAi} loading={busy === 'ai'} disabled={busy !== null}>
                     <Sparkles className="h-4 w-4" aria-hidden /> {request.ai_status === 'succeeded' ? 'Re-run AI extraction' : 'Try AI extraction'}
                   </Button>
                 )}
-                <Button variant="secondary" onClick={saveOnly} loading={busy === 'save'} disabled={busy !== null}>Save changes</Button>
-                <Button onClick={confirmAndMatch} loading={busy === 'confirm'} disabled={busy !== null}>
+                {hasChanges && <Button variant="secondary" onClick={saveOnly} loading={busy === 'save'} disabled={busy !== null}>Save changes</Button>}
+                <Button onClick={request.status === 'draft' ? askToConfirmRequest : confirmAndMatch} loading={busy === 'confirm'} disabled={busy !== null || (request.status !== 'draft' && !hasChanges) || problems.length > 0}>
                   <CheckCircle2 className="h-4 w-4" aria-hidden />
-                  {request.status === 'draft' ? 'Confirm and find Service Providers' : 'Save and re-run matching'}
+                  {request.status === 'draft' ? 'Confirm and find Service Providers' : hasChanges ? 'Save and re-run matching' : 'Update matching'}
                 </Button>
               </div>
             </>
           ) : (
-            <RequirementSummary request={request} />
+            <div>
+              {editable && <div className="mb-3 flex justify-end"><Button variant="secondary" onClick={() => setEditing(true)}><PencilLine className="h-4 w-4" aria-hidden /> Edit requirements</Button></div>}
+              <RequirementSummary request={request} />
+            </div>
           )}
         </Card>
 
@@ -203,17 +267,28 @@ export default function RequestDetail() {
             rate={data.rate}
             canAccept={request.status === 'open'}
             busy={busy}
-            onAccept={accept}
+            onAccept={askToAccept}
           />
         )}
       </div>
+      <ConfirmDialog
+        open={confirmation !== null}
+        title={confirmation?.title ?? ''}
+        description={confirmation?.description ?? ''}
+        confirmLabel={confirmation?.confirmLabel ?? 'Confirm'}
+        busy={busy === 'cancel' || busy === 'confirm' || Boolean(busy?.startsWith('accept-'))}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={() => { if (confirmation) void confirmation.action() }}
+      />
     </>
   )
 }
 
 function AiProvenance({ request }: { request: RequestRow }) {
-  if (request.ai_status === 'succeeded')
-    return <Badge tone="blue"><Bot className="mr-1 h-3 w-3" aria-hidden />Extracted by AI ({request.ai_model}) · confirmed by you</Badge>
+  if (request.ai_status === 'succeeded') {
+    const confirmed = Boolean(request.requirements_confirmed_at)
+    return <Badge tone={confirmed ? 'blue' : 'amber'}><Bot className="mr-1 h-3 w-3" aria-hidden />{confirmed ? 'AI-assisted · confirmed by you' : `AI draft · review required${request.ai_model ? ` (${request.ai_model})` : ''}`}</Badge>
+  }
   if (request.ai_status === 'failed') return <Badge tone="amber"><PencilLine className="mr-1 h-3 w-3" aria-hidden />AI unavailable · manual entry</Badge>
   return <Badge><PencilLine className="mr-1 h-3 w-3" aria-hidden />Entered manually</Badge>
 }
@@ -257,10 +332,11 @@ function MatchesSection({ matches, workshops, canRematch, onRematch, busy }: { m
         <h2 className="text-lg font-semibold text-ink">Preliminary matches</h2>
         {canRematch && <Button variant="secondary" onClick={onRematch} loading={busy}><RefreshCw className="h-4 w-4" aria-hidden /> Re-run matching</Button>}
       </div>
-      <p className="mb-4 text-sm text-slate-600">
-        Workshops that pass every hard requirement (capability, compatible materials, stock, capacity, deadline), ranked by
-        35% cost, 35% resource conservation, 20% delivery and 10% location. These are not prices or commitments; matched Service Providers can now send quotations.
-      </p>
+      <p className="mb-2 text-sm text-slate-600">Early suitability results—not quotations or commitments. Matching checks capabilities, materials, stock, capacity and timing.</p>
+      <details className="mb-4 text-sm text-slate-600">
+        <summary className="cursor-pointer font-semibold text-forest">How matching works</summary>
+        <p className="mt-2">Eligible workshops are ranked by 35% cost, 35% resource conservation, 20% delivery and 10% location. Hard requirements are checked before ranking.</p>
+      </details>
       {eligible.length === 0 ? (
         <EmptyState icon={<ListChecks className="h-6 w-6" />} title="No suitable workshop yet" description="No workshop currently meets all hard requirements. Adjust your requirements or re-run matching later." />
       ) : (
@@ -277,12 +353,16 @@ function MatchesSection({ matches, workshops, canRematch, onRematch, busy }: { m
                   </div>
                   <div className="text-right">
                     <p className="text-xl font-bold text-forest">{Math.round(Number(m.score) * 100)}</p>
-                    <p className="text-xs text-slate-500">match score</p>
+                    <p className="text-xs text-slate-500">suitability</p>
                   </div>
                 </div>
+                <div role="meter" aria-label={`Suitability ${Math.round(Number(m.score) * 100)} out of 100`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Number(m.score) * 100)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full rounded-full bg-leaf" style={{ width: `${Math.max(0, Math.min(100, Number(m.score) * 100))}%` }} />
+                </div>
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
-                  {m.reasons.map((r) => <li key={r}>{r}</li>)}
+                  {m.reasons.slice(0, 2).map((r) => <li key={r}>{r}</li>)}
                 </ul>
+                {m.reasons.length > 2 && <details className="mt-2 text-xs"><summary className="cursor-pointer font-semibold text-forest">More suitability details</summary><ul className="mt-1 list-disc space-y-1 pl-5">{m.reasons.slice(2).map((reason) => <li key={reason}>{reason}</li>)}</ul></details>}
                 {planned.length > 0 && c.needed_qty !== null && (
                   <p className="mt-2 text-xs text-slate-500">Estimated need {formatQuantity(c.needed_qty, c.unit)} based on the workshop's declared use per unit.</p>
                 )}
@@ -341,9 +421,9 @@ function QuotationsSection(props: {
   const recommended = ranked.find((r) => r.eligible)?.quote.id
 
   return (
-    <Card>
+    <Card id="quotations" tabIndex={-1}>
       <h2 className="mb-1 text-lg font-semibold text-ink">Quotations</h2>
-      <p className="mb-4 text-sm text-slate-600">Confirmed prices from Service Providers, ranked with the same weights using real prices. Accepting one reserves the workshop's materials.</p>
+      <p className="mb-4 text-sm text-slate-600">Submitted prices and expected timing from Service Providers. Accepting a quotation reserves its materials and creates an order.</p>
       {ranked.length === 0 ? (
         <EmptyState icon={<Trophy className="h-6 w-6" />} title="No quotations yet" description="Matched Service Providers can now review your request and send quotations. This page updates when you refresh." />
       ) : (
@@ -360,8 +440,10 @@ function QuotationsSection(props: {
 function QuoteCard({ r, source, workshop, recommended, rate, canAccept, busy, onAccept, materials }: { r: RankedQuote; source: Quotation; workshop?: WorkshopLite; recommended: boolean; rate: number; canAccept: boolean; busy: string | null; onAccept: (id: string) => void; materials: QuotationMaterial[] }) {
   const o = r.outcome
   const lines = materials.filter((m) => m.quotation_id === source.id)
+  const totalMaterial = o.new_qty + o.recovered_qty
+  const recoveredShare = totalMaterial > 0 ? (o.recovered_qty / totalMaterial) * 100 : 0
   return (
-    <article className={`rounded-xl border p-4 ${recommended ? 'border-action ring-2 ring-mint' : 'border-slate-200'}`} data-testid="quotation">
+    <article className={`rounded-xl border p-3.5 ${recommended ? 'border-action ring-2 ring-mint' : 'border-slate-200'}`} data-testid="quotation">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-ink">{workshop?.name ?? 'Workshop'}</p>
@@ -373,29 +455,48 @@ function QuoteCard({ r, source, workshop, recommended, rate, canAccept, busy, on
           </div>
         </div>
         <div className="text-right">
-          <p className="text-xl font-bold text-ink">{formatUGX(source.total_price_ugx)}</p>
-          {r.score !== null && <p className="text-xs text-slate-500">score {Math.round(r.score * 100)}</p>}
+          <p className="text-xl font-extrabold text-forest">{formatUGX(source.total_price_ugx)}</p>
+          {r.score !== null && <p className="text-xs text-slate-500">rank score {Math.round(r.score * 100)}/100</p>}
         </div>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-        <div><dt className="text-slate-500">Ready by</dt><dd className="font-medium">{formatDate(source.expected_completion_date)}</dd></div>
-        <div><dt className="text-slate-500">Valid until</dt><dd className="font-medium">{formatDate(source.valid_until)}</dd></div>
-        <div><dt className="text-slate-500">New material</dt><dd className="font-medium">{formatQuantity(o.new_qty, o.unit)}</dd></div>
-        <div><dt className="text-slate-500">Recovered material</dt><dd className="font-medium">{formatQuantity(o.recovered_qty, o.unit)}</dd></div>
-        {o.savings_ugx !== null && <div><dt className="text-slate-500">Estimated saving vs new-material quote</dt><dd className="font-semibold text-forest">{formatUGX(o.savings_ugx)}</dd></div>}
-        {o.reduction_pct !== null && <div><dt className="text-slate-500">Estimated new-material reduction</dt><dd className="font-semibold text-forest">{formatPercent(o.reduction_pct)}</dd></div>}
+        <div><dt className="text-slate-500">Expected completion</dt><dd className="font-bold">{formatDate(source.expected_completion_date)}</dd></div>
+        <div><dt className="text-slate-500">District</dt><dd className="font-semibold">{workshop?.location_district ?? 'Location unavailable'}</dd></div>
+        {o.savings_ugx !== null && o.savings_ugx > 0 && <div><dt className="text-slate-500">Potential saving vs comparable option</dt><dd className="font-semibold text-forest">{formatUGX(o.savings_ugx)}</dd></div>}
+        {o.savings_ugx !== null && o.savings_ugx < 0 && <div><dt className="text-slate-500">Above comparable option</dt><dd className="font-semibold text-ink">{formatUGX(Math.abs(o.savings_ugx))}</dd></div>}
+        {o.reduction_pct !== null && o.reduction_pct > 0 && <div><dt className="text-slate-500">Potential new-material reduction</dt><dd className="font-semibold text-forest">{formatPercent(o.reduction_pct)}</dd></div>}
+        {o.reduction_pct !== null && o.reduction_pct < 0 && <div><dt className="text-slate-500">More new material than baseline</dt><dd className="font-semibold text-ink">{formatPercent(Math.abs(o.reduction_pct))}</dd></div>}
       </dl>
-      <p className="mt-3 text-sm text-slate-700"><span className="font-medium">Method:</span> {source.method}</p>
-      {source.assumptions && <p className="mt-1 text-sm text-slate-700"><span className="font-medium">Assumptions:</span> {source.assumptions}</p>}
-      {lines.length > 0 && (
-        <ul className="mt-2 text-xs text-slate-600">
-          {lines.map((l) => <li key={l.id}>{formatQuantity(Number(l.quantity), l.unit)} {l.condition} {l.material_type.replace(/_/g, ' ')}</li>)}
-        </ul>
-      )}
-      <p className="mt-2 text-xs text-slate-500">
-        Estimated platform commission is {formatPercent(rate * 100)} ({formatUGX(o.commission_ugx)}); estimated provider proceeds before costs are {formatUGX(o.artisan_proceeds_ugx)}. SkillWorks does not process payments.
-        {o.reduction_pct === null && source.route !== 'repair' && ' No new-material baseline was provided, so a reduction is not claimed.'}
-      </p>
+      {o.unit && totalMaterial > 0 ? (
+        <div className="mt-3">
+          <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600">
+            <span>Material composition · {o.unit}</span>
+            <span>{formatQuantity(o.recovered_qty, o.unit)} recovered</span>
+          </div>
+          <div role="img" aria-label={`${formatQuantity(o.recovered_qty, o.unit)} recovered and ${formatQuantity(o.new_qty, o.unit)} new material`} className="flex h-2.5 overflow-hidden rounded-full bg-slate-200">
+            <span className="bg-leaf" style={{ width: `${recoveredShare}%` }} />
+            <span className="bg-timber" style={{ width: `${100 - recoveredShare}%` }} />
+          </div>
+          <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>Recovered</span><span>{formatQuantity(o.new_qty, o.unit)} new</span></div>
+        </div>
+      ) : <p className="mt-3 text-xs text-slate-500">Material composition not provided.</p>}
+      {r.components.missing.length > 0 && <p className="mt-2 text-xs text-slate-500">Some suitability details are unavailable: {r.components.missing.join('; ')}.</p>}
+      <details className="mt-3 border-t border-slate-200 pt-2 text-sm">
+        <summary className="cursor-pointer font-semibold text-forest">Quotation details and assumptions</summary>
+        <div className="mt-2 space-y-2 text-slate-600">
+          <p><span className="font-semibold text-ink">Method:</span> {source.method}</p>
+          {source.assumptions && <p><span className="font-semibold text-ink">Assumptions:</span> {source.assumptions}</p>}
+          <p>Valid until {formatDate(source.valid_until)}.</p>
+          {lines.length > 0 && (
+            <ul className="list-disc pl-5 text-xs">
+              {lines.map((line) => <li key={line.id}>{formatQuantity(Number(line.quantity), line.unit)} {line.condition} {line.material_type.replace(/_/g, ' ')}</li>)}
+            </ul>
+          )}
+          <p className="text-xs">Estimated platform commission is {formatPercent(rate * 100)} ({formatUGX(o.commission_ugx)}); estimated Service Provider proceeds before costs are {formatUGX(o.artisan_proceeds_ugx)}. SkillWorks does not process payments.
+            {o.reduction_pct === null && source.route !== 'repair' && ' No comparable new-material baseline was provided, so a reduction is not claimed.'}
+          </p>
+        </div>
+      </details>
       {canAccept && source.status === 'submitted' && (
         <Button className="mt-3 w-full" onClick={() => onAccept(source.id)} loading={busy === `accept-${source.id}`} disabled={busy !== null || !r.eligible}>
           Accept this quotation

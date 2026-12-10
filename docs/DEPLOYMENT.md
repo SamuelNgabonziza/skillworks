@@ -1,6 +1,14 @@
 # SkillWorks — Deployment
 
-Nothing in this document has been executed against Vercel. Deployment and merging into `main` require the owner's approval.
+Deployment and merging into `main` require the owner's approval. This document distinguishes repository-verified settings from owner-reported production state.
+
+## Current production status (owner-reported; not re-verified in this session)
+
+- Production URL: `https://skillworksfortisa.vercel.app/`. The owner reports the existing Vercel project is assigned to this domain, `main` is connected to automatic production deployments, and the current deployment reports Ready.
+- Google Search Console ownership verification and sitemap submission are reported successful. Preserve the existing `public/google392a2f92cee123b2.html`, `public/robots.txt`, canonical/sitemap generation and production environment settings.
+- The owner reports `DNS_PROBE_FINISHED_NXDOMAIN` from more than one browser/network, alongside successful access from some external environments and a successful Google live URL test. These observations are not sufficient to identify the failing resolver or establish that the domain is currently public everywhere. No authoritative resolver/HTTP response evidence is recorded in this repository; root cause remains unconfirmed here.
+- No authenticated Vercel/DNS controls were used for this local UI milestone. No hosted setting was changed. Do not create another project, change DNS, assign a different domain, or overwrite environment variables while investigating.
+- Before making production changes, compare system, Google Public DNS and Cloudflare DNS responses for both the production domain and the latest deployment URL, then compare HTTPS and static-file responses. Record timestamped evidence and request owner approval for consequential hosted changes.
 
 ## Refinement Phase 1 database migration (hosted application reported)
 
@@ -73,12 +81,13 @@ supabase functions deploy extract-requirements --use-api
 
 Keep the existing `GEMINI_API_KEY` secret unchanged. Do not put it in Vercel, the frontend environment, or command history. The `supabase secrets set` command above writes only the model identifiers; deploy only after approval.
 
-## Early Vercel release preparation (not deployed)
+## Early Vercel release preparation (historical)
 
-No Vercel project or deployment has been created. The stable release branch is `release/skillworks-early-public`,
-based on the original PR #1 head (`135db7a`). PR #1 remains open and unchanged; the release branch is separate and is
-not merged into `main`. Stage only the reviewed release files. Never add `.env.local` or any other local environment
-file.
+The original stable release branch is `release/skillworks-early-public`, based on the original PR #1 head (`135db7a`).
+PR #1 remains open and unchanged. This historical release note is superseded by the owner-reported production
+deployment above. The current UI refinement branch is `feat/refinement-03b-customer-journey`, based on `main` at
+`c8771e1`; the refinement branch is preserved for remote review and has not been deployed. Production deployment
+remains connected to `main`. Never add `.env.local` or any other local environment file.
 
 ### Release boundary
 
@@ -89,15 +98,15 @@ file.
   updated Edge Functions and the furniture workflows have been locally verified and approved for deployment.
 - The pending furniture migration and Edge Functions are not required for this early release and must not be applied
   or deployed as part of the Vercel build.
-- No production URL has been confirmed. Do not invent a Vercel domain or a Search Console verification token.
+- The production URL is owner-provided as `https://skillworksfortisa.vercel.app/`. Do not replace it or invent a new domain or verification token.
 
 ### Vercel project settings
 
 After the owner approves a reviewed GitHub release:
 
-1. Import `SamuelNgabonziza/skillworks` in Vercel. Use the repository root (`./` / default), **Vite** framework preset,
-   `npm ci` install command, `npm run build` build command and `dist` output directory. These values are also in
-   `vercel.json`.
+1. Use the existing Vercel project connected to `SamuelNgabonziza/skillworks`; do not import a new project. Verify
+   the repository root (`./` / default), **Vite** framework preset, `npm ci` install command, `npm run build` build
+   command and `dist` output directory against `vercel.json` without changing working settings unnecessarily.
 2. Set these environment variables for Production and Preview:
 
    | Name | Value | Browser-visible |
@@ -110,16 +119,14 @@ After the owner approves a reviewed GitHub release:
    `GEMINI_API_KEY`, a service-role key or the database password to Vercel or any `VITE_` variable.
 3. Use `main` as Vercel's Production Branch only after the owner has reviewed and merged the approved release PR.
    Keep feature-branch deployments as Previews; do not make an unreviewed feature branch the production branch.
-4. Once Vercel assigns and the owner confirms the actual production domain, add the non-secret build variable
-   `PUBLIC_SITE_URL` with that HTTPS origin in Vercel's **Production** environment. Do not include a path, query or
-   fragment. The build then adds the homepage canonical URL, absolute Open Graph image URL and a homepage-only
-   `sitemap.xml`, and adds the sitemap URL to `robots.txt`. If the origin is not configured, no canonical URL or
-   sitemap is emitted.
-5. Supabase Auth redirect URLs are not changed by this preparation. The existing hosted configuration recorded above
-   uses `http://localhost:5173` and the Devin preview URL. After the Vercel domain is assigned, the owner must set
-   **Site URL** to the confirmed production origin and add `https://<confirmed-production-domain>/**` to **Redirect
-   URLs**. If testing Vercel Previews with auth/email confirmation, add the exact assigned Preview origin as
-   `https://<confirmed-preview-domain>/**`; do not guess a Vercel team or project domain.
+4. Inspect the existing `PUBLIC_SITE_URL` value before changing it. It should be the owner-confirmed HTTPS origin
+   `https://skillworksfortisa.vercel.app` (no path, query or fragment) so the build emits the canonical homepage,
+   absolute Open Graph image and homepage-only `sitemap.xml`, and adds the sitemap URL to `robots.txt`. Do not
+   overwrite existing Vercel settings without approval.
+5. Supabase Auth URLs were not re-verified in this session. Earlier repository notes list `http://localhost:5173`
+   and a Devin preview URL, but those may be historical. Inspect the current Auth Site URL and Redirect URLs before
+   changing them. Preserve the production URL `https://skillworksfortisa.vercel.app/**` if already configured; add
+   only owner-approved exact Preview origins.
 
 ### Routing, indexing and Google verification
 
@@ -129,9 +136,8 @@ After the owner approves a reviewed GitHub release:
 - `/app` routes, sign-in and registration return `X-Robots-Tag: noindex, nofollow`; the client also applies a
   route-aware `noindex` meta tag. The authenticated route guard remains in place. `robots.txt` allows crawling so
   crawlers can observe those noindex headers; private paths are never included in the sitemap.
-- When Google Search Console provides a verification file, place that exact file at the root of `public/` (for
-  example, `public/google<owner-provided-token>.html`) before the approved build. Vercel serves it at the matching
-  root URL. No token is included or fabricated here.
+- The existing Google verification file is `public/google392a2f92cee123b2.html`; preserve its exact contents and
+  root path. Never replace it with an invented token.
 - Verify the public homepage, `/signin`, `/register`, a direct `/app` URL, image/font files, `robots.txt`, the
   sitemap (only when the real URL is configured), and the owner-provided verification file after deployment.
   Confirm private URLs redirect to sign-in when logged out and retain the noindex response header.

@@ -1,17 +1,25 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ImagePlus, Sparkles } from 'lucide-react'
+import { ImagePlus, Package, Sparkles, Wrench, X } from 'lucide-react'
 import { useAuth } from '../../services/auth.tsx'
 import { supabase } from '../../services/supabase.ts'
 import { check, errorMessage, invokeFunction } from '../../services/api.ts'
-import { Alert, Button, Card, Field, Input, PageHeader, Select, Textarea } from '../../components/ui.tsx'
+import { Alert, Button, Card, Field, Input, PageHeader, Textarea } from '../../components/ui.tsx'
 import { categoryLabels } from '../../components/status.tsx'
 import { furnitureFeatureEnabled } from '../../config/features.ts'
 import type { Database } from '../../types/database.types.ts'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const MIME_EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 type ProductCategory = Database['public']['Enums']['product_category']
 const categories = (Object.keys(categoryLabels) as ProductCategory[]).filter((category) => furnitureFeatureEnabled || category !== 'furniture')
+const categoryImages: Partial<Record<ProductCategory, { src: string; alt: string }>> = {
+  bags: { src: '/images/woven-bag.webp', alt: '' },
+  clothing: { src: '/images/textile-sewing.webp', alt: '' },
+  accessories: { src: '/images/woven-bag.webp', alt: '' },
+  home_textiles: { src: '/images/textile-sewing.webp', alt: '' },
+  furniture: { src: '/images/reclaimed-table.webp', alt: '' },
+}
 
 export default function NewRequest() {
   const { profile } = useAuth()
@@ -27,37 +35,40 @@ export default function NewRequest() {
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState<'ai' | 'manual' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const submissionInFlight = useRef(false)
 
   async function submit(mode: 'ai' | 'manual', e?: FormEvent) {
     e?.preventDefault()
-    if (!profile) return
+    if (submissionInFlight.current || !profile) return
     if (title.trim().length < 3) return setError('Give your request a title of at least 3 characters.')
     if (description.trim().length < 10) return setError('Describe what you need in at least 10 characters.')
-    if (file && (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES)) return setError('The image must be a JPEG, PNG or WebP file under 5 MB.')
+    if (file && (!MIME_EXTENSIONS[file.type] || file.size > MAX_IMAGE_BYTES))
+      return setError('Choose a JPEG, PNG or WebP image under 5 MB.')
+
+    submissionInFlight.current = true
     setError(null)
     setBusy(mode)
     try {
       let imagePath: string | null = null
       if (file) {
-        imagePath = `${profile.id}/${crypto.randomUUID()}.${file.name.split('.').pop()?.toLowerCase() ?? 'jpg'}`
+        imagePath = `${profile.id}/${crypto.randomUUID()}.${MIME_EXTENSIONS[file.type]}`
         check(await supabase.storage.from('request-images').upload(imagePath, file, { contentType: file.type }))
       }
       const request = check(
-        await supabase
-          .from('requests')
-          .insert({
-            customer_id: profile.id,
-            title: title.trim(),
-            raw_description: description.trim(),
-            request_type: requestType,
-            product_category: productCategory || null,
-            location_district: district.trim() || null,
-            reference_image_path: imagePath,
-          })
-          .select('id')
-          .single(),
+        await supabase.from('requests').insert({
+          customer_id: profile.id,
+          title: title.trim(),
+          raw_description: description.trim(),
+          request_type: requestType,
+          product_category: productCategory || null,
+          location_district: district.trim() || null,
+          reference_image_path: imagePath,
+        }).select('id').single(),
       )
-      if (mode === 'manual') return navigate(`/app/requests/${request.id}`, { state: { manual: true } })
+      if (mode === 'manual') {
+        navigate(`/app/requests/${request.id}`, { state: { manual: true } })
+        return
+      }
       try {
         await invokeFunction('extract-requirements', { request_id: request.id })
         navigate(`/app/requests/${request.id}`, { state: { extracted: true } })
@@ -66,65 +77,114 @@ export default function NewRequest() {
       }
     } catch (err) {
       setError(errorMessage(err))
+    } finally {
+      submissionInFlight.current = false
       setBusy(null)
     }
   }
 
   return (
     <>
-      <PageHeader title="New request" description="Describe what you need. You will review and confirm the structured requirements before any Service Provider sees them." />
-      <Card className="max-w-3xl">
-        <form className="flex flex-col gap-4" onSubmit={(e) => submit('ai', e)}>
-          {error && <Alert kind="error">{error}</Alert>}
-          <Field label="Title" htmlFor="nr-title">
-            <Input id="nr-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="e.g. 20 branded reusable bags" required />
-          </Field>
-          <Field label="What do you need?" htmlFor="nr-description" hint="Include quantity, size, colour, materials, budget and deadline if you know them.">
-            <Textarea
-              id="nr-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={4000}
-              rows={6}
-              placeholder="We need 20 navy tote bags made from recovered canvas, or help restoring an existing wooden chair. Include dimensions, materials, budget and deadline if known."
-              required
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Request type" htmlFor="nr-type">
-              <Select id="nr-type" value={requestType} onChange={(e) => setRequestType(e.target.value as 'production' | 'repair')}>
-                <option value="production">Production (make new items)</option>
-                <option value="repair">Repair (fix an existing item)</option>
-              </Select>
+      <PageHeader title="Tell us what you need" description="A few details help us find suitable local skills and materials." />
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-4 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500" aria-label="Request steps">
+          <span className="rounded-full bg-forest px-3 py-1.5 text-white">1 · Describe</span>
+          <span aria-hidden>→</span><span>2 · Review</span>
+          <span aria-hidden>→</span><span>3 · Compare</span>
+        </div>
+        <Card className="p-4 sm:p-6">
+          <form className="flex flex-col gap-5" onSubmit={(e) => submit('ai', e)}>
+            {error && <Alert kind="error">{error}</Alert>}
+            <fieldset disabled={busy !== null} className="min-w-0">
+              <legend className="mb-2 text-sm font-extrabold text-ink">What would you like to do?</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  { value: 'production', label: 'Make something', icon: Package },
+                  { value: 'repair', label: 'Repair something', icon: Wrench },
+                ] as const).map(({ value, label, icon: Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={requestType === value}
+                    onClick={() => setRequestType(value)}
+                    className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-extrabold transition-colors ${requestType === value ? 'border-forest bg-mint text-forest ring-2 ring-leaf/30' : 'border-slate-300 bg-white text-slate-700 hover:border-leaf'}`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden />{label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset disabled={busy !== null} className="min-w-0">
+              <legend className="mb-2 text-sm font-extrabold text-ink">Choose a category</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {categories.map((category) => {
+                  const image = categoryImages[category]
+                  const selected = productCategory === category
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setProductCategory(category)}
+                      className={`overflow-hidden rounded-xl border text-left transition-colors ${selected ? 'border-forest ring-2 ring-leaf/40' : 'border-slate-200 hover:border-leaf'}`}
+                    >
+                      {image && <img src={image.src} alt={image.alt} loading="lazy" className="h-16 w-full object-cover" />}
+                      <span className={`block px-2.5 py-2 text-sm font-extrabold ${selected ? 'bg-mint text-forest' : 'bg-white text-ink'}`}>{categoryLabels[category]}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              {!furnitureFeatureEnabled && <p className="mt-2 text-xs text-slate-500">Furniture request tools are being verified and are not available yet.</p>}
+            </fieldset>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Short title" htmlFor="nr-title" hint="A few words that describe the work.">
+                <Input id="nr-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="e.g. Repair my wooden chair" required disabled={busy !== null} />
+              </Field>
+              <Field label="Your district (optional)" htmlFor="nr-district">
+                <Input id="nr-district" value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={80} placeholder="e.g. Kampala" disabled={busy !== null} />
+              </Field>
+            </div>
+            <Field label="Describe what you need" htmlFor="nr-description" hint="Tell us what it is, what needs doing, and any size, material, budget or deadline you know.">
+              <Textarea
+                id="nr-description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={4000}
+                rows={4}
+                disabled={busy !== null}
+                placeholder={requestType === 'repair' ? 'What is damaged or worn? What would you like repaired?' : 'What would you like made? Include quantity, size, colour or material if known.'}
+                required
+              />
             </Field>
-            <Field label="Product category (optional)" htmlFor="nr-category">
-              <Select id="nr-category" value={productCategory} onChange={(e) => setProductCategory(e.target.value as ProductCategory | '')}>
-                <option value="">Choose after extraction</option>
-                {categories.map((category) => <option key={category} value={category}>{categoryLabels[category]}</option>)}
-              </Select>
-            </Field>
-            <Field label="Your district (optional)" htmlFor="nr-district">
-              <Input id="nr-district" value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={80} placeholder="e.g. Kampala" />
-            </Field>
-          </div>
-          <Field label="Reference image (optional)" htmlFor="nr-image" hint="Private: visible only to you and the AI extraction service. JPEG, PNG or WebP up to 5 MB.">
-            <label htmlFor="nr-image" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-3 text-sm text-slate-600 hover:bg-slate-50">
-              <ImagePlus className="h-4 w-4" aria-hidden />
-              {file ? file.name : 'Choose an image'}
-            </label>
-            <input id="nr-image" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          </Field>
-          <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-            <Button type="button" variant="secondary" loading={busy === 'manual'} disabled={busy !== null} onClick={() => submit('manual')}>
-              Enter details manually
-            </Button>
-            <Button type="submit" loading={busy === 'ai'} disabled={busy !== null}>
-              <Sparkles className="h-4 w-4" aria-hidden />
-              {busy === 'ai' ? 'Extracting requirements…' : 'Extract requirements with AI'}
-            </Button>
-          </div>
-        </form>
-      </Card>
+
+            <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <summary className="cursor-pointer py-1 text-sm font-extrabold text-forest">Add a reference image or more details</summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Field label="Reference image (optional)" htmlFor="nr-image" hint="Private to you and the AI extraction service. JPEG, PNG or WebP up to 5 MB.">
+                  <label htmlFor="nr-image" className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
+                    <ImagePlus className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="truncate">{file ? file.name : 'Choose an image'}</span>
+                  </label>
+                  <input id="nr-image" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy !== null} />
+                  {file && <button type="button" className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-bold text-forest hover:underline disabled:text-slate-400" onClick={() => setFile(null)} disabled={busy !== null}><X className="h-3 w-3" aria-hidden /> Remove image</button>}
+                </Field>
+              </div>
+            </details>
+
+            <div className="flex flex-col gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" loading={busy === 'manual'} disabled={busy !== null} onClick={() => submit('manual')}>
+                Continue with manual entry
+              </Button>
+              <Button type="submit" loading={busy === 'ai'} disabled={busy !== null}>
+                <Sparkles className="h-4 w-4" aria-hidden />{busy === 'ai' ? 'Extracting requirements…' : 'Extract with AI'}
+              </Button>
+            </div>
+            <p className="text-center text-xs text-slate-500">AI suggestions are not shared until you review and confirm them. You can always edit details manually.</p>
+          </form>
+        </Card>
+      </div>
     </>
   )
 }

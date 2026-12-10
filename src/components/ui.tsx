@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { AlertCircle, CheckCircle2, Info, Loader2, WifiOff } from 'lucide-react'
 
 export function cx(...classes: Array<string | false | null | undefined>): string {
@@ -37,8 +37,8 @@ export function Button({
   )
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>{children}</section>
+export function Card({ children, className, ...rest }: HTMLAttributes<HTMLElement>) {
+  return <section {...rest} className={cx('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>{children}</section>
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {

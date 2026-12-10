@@ -55,6 +55,9 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
       <Field label="Quantity" htmlFor="rq-quantity">
         <Input id="rq-quantity" type="number" min={1} value={value.quantity ?? ''} onChange={(e) => set('quantity', int(e.target.value))} />
       </Field>
+      <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:col-span-2">
+        <summary className="cursor-pointer py-1 text-sm font-semibold text-forest">More details: dimensions, materials, budget and timing</summary>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
       <Field
         label="Dimensions"
         htmlFor="rq-dimensions"
@@ -129,6 +132,8 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
           <Textarea id="rq-special" value={value.special_requirements ?? ''} onChange={(e) => set('special_requirements', text(e.target.value))} />
         </Field>
       </div>
+        </div>
+      </details>
     </fieldset>
   )
 }

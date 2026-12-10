@@ -1,6 +1,6 @@
 # SkillWorks — Project Status
 
-Branch: `release/skillworks-early-public` (separate from PR #1; based on its original head) · PR: [#1](https://github.com/SamuelNgabonziza/skillworks/pull/1) (open and unchanged; release branch not merged or deployed).
+Current work: `feat/refinement-03b-customer-journey` (based on `main` at `c8771e1`, preserved as a remote review checkpoint) · Production branch: `main` · PR #1 remains open and unchanged. This refinement was not merged or deployed.
 Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
 
 ## Milestones
@@ -12,6 +12,7 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | D. Quality + deployment readiness | E2E full transaction (desktop + mobile), code splitting, Vercel config, demo accounts, docs | ✅ (deployment itself pending approval) |
 | E. Refinement 03A | Global Nunito design system, Service Provider terminology, brand mark and responsive landing page | ✅ local; deployment pending approval |
 | E.1 Refinement 03A.1 | Compact homepage, category entry points, safe furniture isolation and Vercel release preparation | ✅ release candidate; deployment pending |
+| F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
 
 ## Baseline verification before Refinement Phase 1 (2026-12-10)
 | Check | Result |
@@ -156,6 +157,19 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 - Google verification-file behavior was confirmed from the narrow Vercel rewrite rules, but no real verification token
   or deployment was available to test. No push, merge, Vercel deployment, migration or hosted-setting change occurred.
 
+## Refinement 03B.1 + consolidated UI handover (feature branch)
+- Based `feat/refinement-03b-customer-journey` on the latest `main` commit `c8771e1`. No existing main/Devin work was reset or overwritten. The branch is preserved for remote review; it was not merged or deployed.
+- Added a customer home screen with Make/Repair actions, supported category links, database-backed customer request/order/quotation activity, per-customer RLS-filtered impact, separate demonstration data, and a disabled furniture tile while the feature flag is off.
+- Reworked request creation into a compact Make/Repair, category, description, optional image and manual/AI extraction flow. Added a synchronous duplicate-submit guard and MIME-specific image extension validation while preserving Supabase Storage, AI Edge Function auth and the manual fallback.
+- Simplified requirement review: advanced fields collapse by default; AI output is labeled as an unconfirmed draft until customer confirmation; recognized missing-information notices clear as fields are populated; confirmed requests collapse with an Edit action only while transaction rules permit it. Existing quote locking, validation, match algorithm and feature gate remain.
+- Added an immediate quotation jump link, compact quotation comparison with expected dates, route, district, unit-specific composition bar, comparative savings/material disclosure, and expandable assumptions/methods. Preliminary matches remain distinct from submitted quotations.
+- Added keyboard-native confirmation dialogs for publishing a request, accepting a quotation, cancelling a request, order transitions/completion, and removing workshop materials/capabilities. Material recording now precedes the Service Provider's ready action, shows reserved vs. entered inventory quantities, disables unchanged saves and collapses with success feedback after save. Successful quotation submission collapses its form and offers a separate Add alternative quotation action.
+- Added focused unit tests for clearing stale requirement warnings. Added quick provider dashboard destinations and disabled unchanged workshop profile/material save buttons.
+- Verification: `npm test` ✅ 54 tests / 9 files; `npm run typecheck` ✅; `npm run lint` ✅; `npm run build` ✅ with `VITE_FURNITURE_FEATURE_ENABLED=false` and the owner-provided production `PUBLIC_SITE_URL`; `git diff --check` ✅.
+- Browser preview: production bundle served locally; homepage, `/robots.txt`, `/sitemap.xml` and the existing Google verification file returned HTTP 200. Direct logged-out `/app` correctly redirected to `/signin?next=%2Fapp`; no browser page errors were observed. At 1440×900 and 390×844, public landing had no horizontal overflow; seven images loaded and mobile navigation opened. Desktop/mobile screenshots of the public landing were captured in the session.
+- Authenticated customer/provider dashboards and request/order flows were not browser-driven because no approved authenticated test account/session or local Supabase stack was available. Local Supabase auth health on `127.0.0.1:54321` was unavailable. Integration and full E2E suites were not run; no live transactions or production data were used.
+- Known scope limitations for the next engineer: no payments, messaging or admin tools; customer dashboard cannot be validated against live personal records here without an approved test session; furniture remains disabled and its migration pending; the owner-reported production DNS issue has not been re-diagnosed or changed by this local UI work.
+
 ## Early public release checkpoint (2026-12-10)
 - Created a separate `release/skillworks-early-public` branch from the original PR #1 head (`135db7a`). PR #1 and its
   `feat/skillworks-mvp` head remain open and unchanged. This release branch is not merged into `main`.
@@ -202,11 +216,13 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 - Customer-confirmed material records are not independently audited; demonstration figures remain illustrative.
 
 ## Pending / needs approval
-- Vercel deployment, then add its URL to Supabase Auth site URL/redirects (steps in `docs/DEPLOYMENT.md`).
+- Owner review and approval before pushing/merging/deploying this local UI branch.
 - Merge of PR #1 into `main`.
 - Start an isolated local Supabase stack and verify inventory-reservation/mixed-unit integration tests when Docker
   or Podman is available; verify the new furniture migration locally before requesting approval to apply it hosted.
 - Not tested: real confirmation-email delivery.
+- Diagnose the owner-reported production DNS failure with timestamped resolver/HTTP comparisons; root cause remains
+  unconfirmed and no DNS/Vercel changes were made.
 
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
@@ -214,8 +230,11 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
   are authoritative after their migrations are applied.
 
 ## Deployment readiness
-No Vercel project or deployment has been created. The homepage, routing, metadata and production build are being
-prepared locally; deployment still requires owner review and approval. The production URL is not confirmed, so
-canonical and sitemap output remain omitted until `PUBLIC_SITE_URL` is set to the assigned HTTPS origin. Keep
-`VITE_FURNITURE_FEATURE_ENABLED=false`; furniture backend and database migration `20261210000200` remain unverified
-and undeployed. See `docs/DEPLOYMENT.md` for the release boundary and approval-gated steps.
+The owner reports the existing Vercel project serves `https://skillworksfortisa.vercel.app/`, is connected to automatic
+deployments from `main`, and has a Ready deployment. Google Search Console verification and sitemap submission are
+reported successful. DNS failures (`DNS_PROBE_FINISHED_NXDOMAIN`) are reported on several networks, with successful
+access elsewhere. This branch did not independently verify those hosted facts, and the DNS root cause is not
+established. Preserve the existing domain, Vercel project, environment, verification file, sitemap and robots
+configuration. Do not deploy this review branch without owner approval. Keep
+`VITE_FURNITURE_FEATURE_ENABLED=false`; migration `20261210000200` remains pending verification and approval. See
+`docs/DEPLOYMENT.md` for current evidence and safe follow-up.
