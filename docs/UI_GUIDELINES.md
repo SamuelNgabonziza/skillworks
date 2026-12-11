@@ -72,6 +72,20 @@
   completed repair records for repair counts. Do not invent conversions, tree/carbon/forest claims, or independently
   verified achievements.
 
+## Final visual refinement
+- The visual identity uses brighter forest green and leaf accents, warm orange primary actions, cream page surfaces,
+  soft organic gradients and low-contrast leaf decoration. Nunito, focus indicators, touch targets and mobile layouts
+  remain part of the shared system.
+- Shared buttons, cards, fields, page headings and the authenticated application shell carry these styles across
+  the landing page, authentication, Customer, and Service Provider screens, including request/review, matching,
+  quotations, workshop/inventory, order tracking, dialogs, notifications and impact reports. Public landing cards
+  retain the existing supported categories only: furniture, bags, clothing, accessories and home textiles.
+- Continue using the existing locally stored, licensed workshop photography. Photography is illustrative and must not
+  be presented as a current listing or proof of a completed transaction. Decorative resource imagery is not impact
+  evidence; sustainability wording remains tied to recorded outcomes.
+- Do not add a separate settings or notifications destination unless it is approved as a product feature; existing
+  account controls, badges and alert states use the shared design system.
+
 ## Refinement 03B.1 + consolidated UI handover
 - The customer dashboard is implemented locally on `feat/refinement-03b-customer-journey`: prominent Make/Repair
   actions, compact category photography, real customer requests/quotations/orders, clear empty states, and

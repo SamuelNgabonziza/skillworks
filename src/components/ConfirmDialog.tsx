@@ -35,10 +35,10 @@ export function ConfirmDialog({ open, title, description, confirmLabel, busy = f
         event.preventDefault()
         if (!busy) onCancel()
       }}
-      className="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/60"
+      className="w-[calc(100%-2rem)] max-w-md rounded-3xl border border-orange/20 bg-app p-0 text-ink shadow-[0_24px_70px_-24px_rgba(26,39,24,0.55)] backdrop:bg-ink/60"
     >
       <div className="p-5 sm:p-6">
-        <h2 id={`${id}-title`} className="text-xl font-extrabold">{title}</h2>
+        <h2 id={`${id}-title`} className="text-xl font-extrabold text-forest">{title}</h2>
         <p id={`${id}-description`} className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" data-dialog-cancel disabled={busy} onClick={onCancel}>Cancel</Button>

@@ -19,25 +19,26 @@
 }
 
 @theme {
-  --color-forest: #24452a;
-  --color-leaf: #668c47;
-  --color-action: #24452a;
-  --color-action-dark: #1b3621;
-  --color-mint: #dce7cc;
-  --color-sage: #dce7cc;
-  --color-timber: #927457;
-  --color-app: #f5f3eb;
-  --color-ink: #1e2a20;
-  --color-slate-50: #fbfaf7;
-  --color-slate-100: #f2f1eb;
-  --color-slate-200: #e4e2d9;
-  --color-slate-300: #d0cec3;
-  --color-slate-400: #aaa99f;
-  --color-slate-500: #6d6e65;
-  --color-slate-600: #5c5d54;
-  --color-slate-700: #41443d;
-  --color-slate-800: #2f332d;
-  --color-slate-900: #1e241f;
+  --color-forest: #17491f;
+  --color-leaf: #78a936;
+  --color-action: #c84b0e;
+  --color-action-dark: #a63b0b;
+  --color-orange: #c84b0e;
+  --color-mint: #e6edc7;
+  --color-sage: #e6edc7;
+  --color-timber: #8a6343;
+  --color-app: #fff7ec;
+  --color-ink: #20271d;
+  --color-slate-50: #fffaf3;
+  --color-slate-100: #f7efe4;
+  --color-slate-200: #e9dfd0;
+  --color-slate-300: #d9cbb8;
+  --color-slate-400: #ad9e8d;
+  --color-slate-500: #786e62;
+  --color-slate-600: #625a50;
+  --color-slate-700: #49443d;
+  --color-slate-800: #332f2a;
+  --color-slate-900: #231f1b;
   --font-sans: 'Nunito Variable', Nunito, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -53,8 +54,30 @@ html {
 
 body {
   @apply bg-app text-ink antialiased;
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgb(230 237 199 / 32%), transparent 34rem),
+    radial-gradient(ellipse at 92% 20%, rgb(213 82 18 / 5%), transparent 30rem);
   font-family: var(--font-sans);
   font-feature-settings: 'kern';
+}
+
+.app-main {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    radial-gradient(ellipse at 100% 0%, rgb(230 237 199 / 27%), transparent 19rem),
+    radial-gradient(ellipse at 0% 85%, rgb(213 82 18 / 4%), transparent 24rem);
+}
+
+.app-main :is(h2, h3) {
+  color: var(--color-forest);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.app-main details > summary {
+  border-radius: 0.75rem;
+  outline-offset: 3px;
 }
 
 :focus-visible {

@@ -85,10 +85,10 @@ export default function NewRequest() {
 
   return (
     <>
-      <PageHeader title="Tell us what you need" description="A few details help us find suitable local skills and materials." />
+      <PageHeader title="Tell us what you need" description="Describe the work so we can find suitable local skills and materials." />
       <div className="mx-auto max-w-4xl">
-        <div className="mb-4 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500" aria-label="Request steps">
-          <span className="rounded-full bg-forest px-3 py-1.5 text-white">1 · Describe</span>
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500" aria-label="Request steps">
+          <span className="rounded-full bg-action px-3 py-1.5 text-white shadow-sm">1 · Describe</span>
           <span aria-hidden>→</span><span>2 · Review</span>
           <span aria-hidden>→</span><span>3 · Compare</span>
         </div>
@@ -107,7 +107,7 @@ export default function NewRequest() {
                     type="button"
                     aria-pressed={requestType === value}
                     onClick={() => setRequestType(value)}
-                    className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-extrabold transition-colors ${requestType === value ? 'border-forest bg-mint text-forest ring-2 ring-leaf/30' : 'border-slate-300 bg-white text-slate-700 hover:border-leaf'}`}
+                    className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl border px-3 py-2 text-sm font-extrabold shadow-sm transition-colors ${requestType === value ? 'border-leaf bg-mint/80 text-forest ring-2 ring-leaf/25' : 'border-slate-200 bg-white/90 text-slate-700 hover:border-leaf/60 hover:bg-slate-50'}`}
                   >
                     <Icon className="h-5 w-5" aria-hidden />{label}
                   </button>
@@ -127,10 +127,10 @@ export default function NewRequest() {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setProductCategory(category)}
-                      className={`overflow-hidden rounded-xl border text-left transition-colors ${selected ? 'border-forest ring-2 ring-leaf/40' : 'border-slate-200 hover:border-leaf'}`}
+                      className={`group overflow-hidden rounded-2xl border text-left shadow-sm transition ${selected ? 'border-action ring-2 ring-orange/25 shadow-md' : 'border-white hover:-translate-y-0.5 hover:border-leaf/60 hover:shadow-md'}`}
                     >
-                      {image && <img src={image.src} alt={image.alt} loading="lazy" className="h-16 w-full object-cover" />}
-                      <span className={`block px-2.5 py-2 text-sm font-extrabold ${selected ? 'bg-mint text-forest' : 'bg-white text-ink'}`}>{categoryLabels[category]}</span>
+                      {image && <img src={image.src} alt={image.alt} loading="lazy" className="h-16 w-full object-cover transition-transform group-hover:scale-[1.03] sm:h-20" />}
+                      <span className={`block px-2.5 py-2 text-sm font-extrabold ${selected ? 'bg-mint text-forest' : 'bg-white/90 text-ink'}`}>{categoryLabels[category]}</span>
                     </button>
                   )
                 })}
@@ -159,7 +159,7 @@ export default function NewRequest() {
               />
             </Field>
 
-            <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <details className="rounded-2xl border border-orange/15 bg-app/70 px-3 py-2">
               <summary className="cursor-pointer py-1 text-sm font-extrabold text-forest">Add a reference image or more details</summary>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field label="Reference image (optional)" htmlFor="nr-image" hint="Private to you and the AI extraction service. JPEG, PNG or WebP up to 5 MB.">
