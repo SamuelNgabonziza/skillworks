@@ -299,8 +299,14 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
 - **Preview default:** furniture is enabled only when the value is exactly `"true"` (`src/config/features.ts`, unit
   test `release-preparation.test.ts`). Preview builds without the variable keep furniture hidden.
 
-## Pending (owner)
-- Disconnect Git from the duplicate `skillworks-xi` Vercel project (do not delete it); see `docs/DEPLOYMENT.md`.
+## Vercel consolidation (2026-12-11, owner-approved)
+- The redundant Vercel project `skillworks` (`prj_wH87diyJLCLRQ0c2qh1gfIktoWZa`, `skillworks-xi.vercel.app`) was
+  deleted after confirming it held nothing unique: no custom domains, stores, crons or integrations. Its only unique
+  data was Vercel Web Analytics for that duplicate URL.
+- Remaining hosting project: `skillworksfortisa` (`prj_gaqi1c2YqvhCNWcimhpaV764A0HY`), linked to
+  `SamuelNgabonziza/skillworks` with production branch `main`; it serves `https://skillworksfortisa.vercel.app/`.
+- After deletion, the production pages, robots.txt, sitemap, Google verification file and canonical link all
+  respond, and `skillworks-xi.vercel.app` returns 404. Live browser tests (bag on desktop, furniture on Pixel 7) pass.
 
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
