@@ -1,6 +1,6 @@
 # SkillWorks — Project Status
 
-Current work: `feat/refinement-03b-customer-journey` (based on `main` at `c8771e1`, preserved as a remote review checkpoint) · Production branch: `main` · PR #1 remains open and unchanged. This refinement was not merged or deployed.
+Current work: `feature/final-ui-enhancement` (local, uncommitted) · Production branch: `main` · PR #1 remains open and unchanged. This refinement was not merged or deployed.
 Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
 
 ## Milestones
@@ -14,6 +14,38 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | E.1 Refinement 03A.1 | Compact homepage, category entry points, safe furniture isolation and Vercel release preparation | ✅ release candidate; deployment pending |
 | F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
 | G. Final engineering verification | Local DB + furniture verification, defect fixes, bag + furniture browser E2E, Gemini/Vercel review | ✅ local; hosted changes await owner approval |
+| H. Final visual enhancement | Brighter natural palette, reusable UI styling, refreshed landing and consistent customer/provider shell | ✅ implemented locally; protected-flow browser review blocked by unavailable local Supabase; release pending owner approval |
+
+## Final visual enhancement (2026-12-11)
+- Started from the current `main` commit on a separate local branch; no production branch, domain, deployment, backend,
+  authentication, AI integration, database or sustainability calculation was changed.
+- Updated the shared palette and reusable UI primitives with brighter forest/leaf greens, warm orange actions, cream
+  surfaces, restrained organic gradients, leaf decoration and softer card/input treatment. Customer and Service
+  Provider screens inherit the shared styling.
+- Refreshed the public landing page with responsive local East African workshop photography, photo-led cards for the
+  existing supported categories, clearer actions, a compact three-step explanation and evidence-conscious impact copy.
+  Furniture remains subject to its existing feature gate.
+- Verification: `npm test` ✅ 56 tests / 10 files; `npm run typecheck` ✅; `npm run lint` ✅; production
+  `npm run build` ✅ with furniture enabled and the existing production URL configured; `git diff --check` ✅.
+- Local desktop/mobile browser review ✅: no horizontal overflow at 1440px or 390px, Nunito loaded, five existing
+  categories rendered, furniture remained gated by its existing setting, and the mobile menu opened. All local photos
+  loaded. Authenticated customer/provider transactions were not exercised during this visual pass.
+- No commit, push, merge, or deployment was performed. Owner approval is still required before release.
+
+## All-screen visual extension (2026-12-11)
+- Extends the approved visual system across authentication, customer request creation/review/matching/quotations,
+  Service Provider dashboards/workshop/inventory/incoming requests/quotations, order tracking/material recording,
+  impact reports, dialogs, status badges and alerts. Existing routes, transaction behavior, data rules and feature
+  gates remain unchanged.
+- No standalone settings or notifications route exists in the current app; their existing account controls, status
+  badges and notification alerts inherit the shared styling. No new functionality was introduced.
+- Verification: `npm test` ✅ 56 tests / 10 files; `npm run typecheck` ✅; `npm run lint` ✅; production
+  `npm run build` ✅; `git diff --check` ✅. Targeted Playwright landing-page checks passed on desktop and mobile.
+- Public and authentication routes were manually reviewed at desktop and mobile sizes; Nunito loaded and no horizontal
+  overflow was observed. Protected customer/provider flows could not be exercised: the local Supabase endpoint was
+  unavailable and the Supabase CLI failed to launch (`spawn UNKNOWN`). Integration tests and protected-flow E2E
+  therefore remain unverified; do not use production credentials or data as a substitute.
+- No commit, push, merge, or deployment was performed. Owner approval is still required before release.
 
 ## Production release — backend (2026-12-11, owner-approved)
 1. **Backup:** full roles/schema/data dump of `pnppdridnghzakkmebzw` taken before any change and kept outside the

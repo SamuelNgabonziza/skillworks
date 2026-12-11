@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Plus, Send, Trash2, Undo2 } from 'lucide-react'
+import { ClipboardCheck, Plus, Send, Trash2, Undo2 } from 'lucide-react'
 import { useAuth } from '../../services/auth.tsx'
 import { supabase } from '../../services/supabase.ts'
 import { check, commissionRate, displayNames, errorMessage, todayIso, useLoader } from '../../services/api.ts'
@@ -75,8 +75,8 @@ export default function IncomingDetail() {
       <div className="flex flex-col gap-5">
         {actionError && <Alert kind="error">{actionError}</Alert>}
         <Card>
-          <h2 className="mb-3 text-lg font-semibold text-ink">Customer requirements</h2>
-          <p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{request.raw_description}</p>
+          <h2 className="mb-3 flex items-center gap-2 text-lg"><ClipboardCheck className="h-5 w-5 text-leaf" aria-hidden /> Customer requirements</h2>
+          <p className="mb-4 rounded-2xl border border-slate-200/70 bg-app/70 p-3 text-sm text-slate-700">{request.raw_description}</p>
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {facts.map(([k, v]) => <div key={k}><dt className="text-slate-500">{k}</dt><dd className="font-medium text-ink">{v}</dd></div>)}
           </dl>
@@ -85,7 +85,7 @@ export default function IncomingDetail() {
 
         {data.quotations.length > 0 && (
           <Card>
-            <h2 className="mb-3 text-lg font-semibold text-ink">Your quotations</h2>
+            <h2 className="mb-3 flex items-center gap-2 text-lg"><Send className="h-5 w-5 text-action" aria-hidden /> Your quotations</h2>
             <ul className="divide-y divide-slate-100">
               {data.quotations.map((q) => (
                 <li key={q.id} className="flex flex-col gap-2 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -209,10 +209,8 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
 
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-semibold text-ink">Send a quotation</h2>
-      <p className="mb-4 text-sm text-slate-600">
-        A quotation is a firm offer. Materials from your inventory are reserved only if the customer accepts. To show the customer the value of reuse, you can quote both a recovered-material and a new-material option.
-      </p>
+      <h2 className="mb-1 flex items-center gap-2 text-lg"><Send className="h-5 w-5 text-action" aria-hidden /> Send a quotation</h2>
+      <p className="mb-4 text-sm text-slate-600">A firm offer. Inventory is reserved only if accepted. Where available, you can offer recovered and new-material options.</p>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         {err && <div className="sm:col-span-2"><Alert kind="error">{err}</Alert></div>}
         <Field label="Route" htmlFor="q-route">
@@ -231,8 +229,8 @@ function QuoteForm({ data, onSubmitted }: { data: Awaited<ReturnType<typeof load
         <div className="sm:col-span-2"><Field label="Assumptions (optional)" htmlFor="q-assumptions"><Input id="q-assumptions" maxLength={2000} value={assumptions} onChange={(e) => setAssumptions(e.target.value)} /></Field></div>
 
         {route !== 'repair' && (
-          <fieldset className="sm:col-span-2 rounded-lg border border-slate-200 p-3">
-            <legend className="px-1 text-sm font-medium text-ink">Materials</legend>
+          <fieldset className="sm:col-span-2 rounded-2xl border border-orange/15 bg-app/50 p-3">
+            <legend className="px-1 text-sm font-extrabold text-forest">Materials</legend>
             <div className="flex flex-col gap-2">
               {lines.map((l, i) => (
                 <div key={l.key} className="grid gap-2 sm:grid-cols-[1fr_8rem_auto] sm:items-end">

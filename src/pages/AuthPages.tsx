@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Store, UserRound } from 'lucide-react'
+import { BrandLeaves } from '../components/BrandLeaves.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { Alert, Button, Card, Field, Input, cx } from '../components/ui.tsx'
 import { dashboardDestination, resendConfirmation, resetPassword, signIn, signUp, updatePassword, useAuth } from '../services/auth.tsx'
@@ -10,12 +11,14 @@ import { registrationPath, safeAppDestination, signInPath } from '../utils/navig
 
 function AuthLayout({ title, children, footer }: { title: string; children: React.ReactNode; footer: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-app px-4 py-10">
-      <Link to="/" className="mb-6">
+    <div className="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-app via-[#fffaf2] to-mint/35 px-4 py-8 sm:py-10">
+      <BrandLeaves className="absolute -left-8 top-8 -z-10 h-40 w-40 text-leaf/20 sm:left-8" />
+      <BrandLeaves className="absolute -bottom-12 -right-8 -z-10 h-44 w-44 rotate-180 text-orange/10 sm:right-8" />
+      <Link to="/" className="mb-5">
         <Logo />
       </Link>
-      <Card className="w-full max-w-md">
-        <h1 className="mb-5 text-xl font-bold text-ink">{title}</h1>
+      <Card className="relative w-full max-w-md border-white/90 bg-white/90 p-5 backdrop-blur-sm sm:p-7">
+        <h1 className="mb-5 text-2xl font-extrabold tracking-tight text-forest">{title}</h1>
         {!supabaseConfigured && (
           <div className="mb-4">
             <Alert kind="error" title="Backend not configured">
@@ -162,13 +165,13 @@ export function RegisterPage() {
               <label
                 key={r.value}
                 className={cx(
-                  'flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm',
-                  role === r.value ? 'border-action bg-mint' : 'border-slate-300 bg-white hover:bg-slate-50',
+                  'flex cursor-pointer flex-col gap-2 rounded-2xl border p-3 text-sm transition sm:p-4 focus-within:ring-2 focus-within:ring-leaf/40',
+                  role === r.value ? 'border-leaf/70 bg-mint/70 shadow-sm' : 'border-slate-200 bg-white/80 hover:border-leaf/50 hover:bg-slate-50',
                 )}
               >
                 <input type="radio" name="role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} className="sr-only" />
-                <span className="flex items-center gap-2 font-semibold text-ink">
-                  <r.icon className="h-4 w-4 text-forest" /> {r.label}
+                <span className="flex items-center gap-2 font-extrabold text-forest">
+                  <span className="rounded-xl bg-white/80 p-2 text-forest shadow-sm"><r.icon className="h-4 w-4" aria-hidden /></span> {r.label}
                 </span>
                 <span className="text-xs text-slate-600">{r.text}</span>
               </label>

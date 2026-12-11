@@ -55,8 +55,8 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
       <Field label="Quantity" htmlFor="rq-quantity">
         <Input id="rq-quantity" type="number" min={1} value={value.quantity ?? ''} onChange={(e) => set('quantity', int(e.target.value))} />
       </Field>
-      <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:col-span-2">
-        <summary className="cursor-pointer py-1 text-sm font-semibold text-forest">More details: dimensions, materials, budget and timing</summary>
+      <details className="rounded-2xl border border-orange/15 bg-app/60 px-3 py-2 sm:col-span-2">
+        <summary className="cursor-pointer py-1 text-sm font-extrabold text-forest">More details: dimensions, materials, budget and timing</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
       <Field
         label="Dimensions"
@@ -104,7 +104,7 @@ export function RequirementsForm({ value, onChange, disabled }: { value: Require
       </Field>
       {furnitureFeatureEnabled && value.product_category === 'furniture' && (
         <fieldset className="text-sm sm:col-span-2">
-          <legend className="mb-1.5 font-medium text-ink">Furniture skills needed (optional)</legend>
+          <legend className="mb-1.5 font-bold text-forest">Furniture skills needed (optional)</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {FURNITURE_SPECIALTIES.map((skill) => (
               <label key={skill} className="flex items-center gap-1">

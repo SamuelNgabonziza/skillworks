@@ -31,7 +31,7 @@ export default function OrdersList() {
   const { data, error, loading } = useLoader(loadOrders, [profile?.id])
   return (
     <>
-      <PageHeader title="Orders" description={isArtisan ? 'Orders customers have placed with your workshop.' : 'Orders you have placed with Service Providers.'} />
+      <PageHeader title="Orders" description={isArtisan ? 'Orders placed with your workshop.' : 'Orders placed with Service Providers.'} />
       {error && <Alert kind="error">{error}</Alert>}
       {loading && !data ? (
         <Spinner />
@@ -41,10 +41,10 @@ export default function OrdersList() {
             const q = (o.quotation_snapshot as { quotation: Quotation }).quotation
             return (
               <Link key={o.id} to={`/app/orders/${o.id}`}>
-                <Card className="transition-colors hover:border-action">
+                <Card className="transition-all hover:-translate-y-0.5 hover:border-leaf/50 hover:shadow-md">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="font-semibold text-ink">{data.titles[o.request_id] ?? 'Order'}</p>
+                      <p className="font-extrabold text-forest">{data.titles[o.request_id] ?? 'Order'}</p>
                       <p className="text-sm text-slate-600">
                         {isArtisan ? data.names[o.customer_id] ?? 'Customer' : data.workshops[o.workshop_id] ?? 'Workshop'} · {formatUGX(o.total_price_ugx)} · placed {formatDate(o.created_at)}
                       </p>

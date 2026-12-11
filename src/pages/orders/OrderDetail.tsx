@@ -126,8 +126,8 @@ export default function OrderDetail() {
         {isArtisan && order.status === 'in_progress' && <UsageForm orderId={id} snapshot={snapshot} materials={data.materials} usage={data.usage} onSaved={reload} />}
 
         {hasActions && (
-          <Card>
-            <h2 className="mb-3 text-lg font-semibold text-ink">Next step</h2>
+          <Card className="border-orange/15 bg-gradient-to-br from-orange/[0.035] to-white">
+            <h2 className="mb-3 text-lg">Next step</h2>
             <p className="mb-3 text-sm text-slate-600">{nextStepText(order, isArtisan, data.usage.length > 0, materialFreeRepair)}</p>
             {order.status !== 'ready_for_confirmation' && (
               <div className="mb-3 max-w-md"><Field label="Note (optional)" htmlFor="order-note"><Input id="order-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
@@ -140,7 +140,7 @@ export default function OrderDetail() {
 
         <div className="grid gap-5 lg:grid-cols-2">
           <Card>
-            <h2 className="mb-3 text-lg font-semibold text-ink">Agreed quotation</h2>
+            <h2 className="mb-3 text-lg">Agreed quotation</h2>
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div><dt className="text-slate-500">Price</dt><dd className="font-semibold">{formatUGX(order.total_price_ugx)}</dd></div>
               <div><dt className="text-slate-500">Ready by</dt><dd className="font-medium">{formatDate(q.expected_completion_date)}</dd></div>
@@ -158,7 +158,7 @@ export default function OrderDetail() {
             )}
           </Card>
           <Card>
-            <h2 className="mb-3 text-lg font-semibold text-ink">Recorded material use</h2>
+            <h2 className="mb-3 text-lg">Recorded material use</h2>
             {data.usage.length === 0 ? (
               <p className="text-sm text-slate-500">The Service Provider records material use before marking the order ready.</p>
             ) : (
@@ -175,10 +175,10 @@ export default function OrderDetail() {
         </div>
 
         <Card>
-          <h2 className="mb-3 text-lg font-semibold text-ink">History</h2>
+          <h2 className="mb-3 text-lg">History</h2>
           <ol className="space-y-2 text-sm">
             {data.events.map((e) => (
-              <li key={e.id} className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+              <li key={e.id} className="flex flex-col gap-0.5 rounded-xl bg-slate-50/80 px-3 py-2 sm:flex-row sm:gap-3">
                 <span className="w-44 shrink-0 text-slate-500">{new Date(e.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>
                 <span><span className="font-medium">{orderLabels[e.to_status]}</span>{e.actor_id && data.actorNames[e.actor_id] && ` · ${data.actorNames[e.actor_id]}`}{e.note && ` · “${e.note}”`}</span>
               </li>
@@ -221,11 +221,11 @@ function Stepper({ status }: { status: Enums['order_status'] }) {
     return <Alert kind="error" title={orderLabels[status]}>{status === 'rejected' ? 'The Service Provider declined this order; reserved materials were released and the request reopened.' : 'This order was cancelled; reserved materials were released.'}</Alert>
   const current = STEPS.indexOf(status)
   return (
-    <ol className="grid grid-cols-5 gap-1" aria-label="Order progress">
+    <ol className="grid grid-cols-5 gap-1 rounded-2xl border border-orange/10 bg-white/80 p-3 sm:p-4" aria-label="Order progress">
       {STEPS.map((s, i) => (
-        <li key={s} className="flex flex-col items-center gap-1 text-center" aria-current={i === current ? 'step' : undefined}>
-          <span className={cx('h-1.5 w-full rounded-full', i <= current ? 'bg-action' : 'bg-slate-200')} />
-          <span className={cx('text-[11px] leading-tight sm:text-xs', i === current ? 'font-semibold text-forest' : 'text-slate-500')}>{orderLabels[s]}</span>
+        <li key={s} className="flex min-w-0 flex-col items-center gap-1.5 text-center" aria-current={i === current ? 'step' : undefined}>
+          <span className={cx('h-2 w-full rounded-full', i <= current ? 'bg-action' : 'bg-slate-200')} />
+          <span className={cx('text-[10px] leading-tight sm:text-xs', i === current ? 'font-extrabold text-forest' : 'text-slate-600')}>{orderLabels[s]}</span>
         </li>
       ))}
     </ol>
@@ -309,10 +309,10 @@ function UsageForm({ orderId, snapshot, materials, usage, onSaved }: { orderId: 
   }
   return (
     <Card>
-      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Hammer className="h-5 w-5 text-action" aria-hidden /> Record material use</h2>
-      <p className="mb-4 text-sm text-slate-600">Enter what you actually measured. Inventory use cannot exceed the quantities reserved for this order. Saving replaces any earlier record.</p>
+      <h2 className="mb-1 flex items-center gap-2 text-lg"><Hammer className="h-5 w-5 text-action" aria-hidden /> Record material use</h2>
+      <p className="mb-4 text-sm text-slate-600">Enter measured use. Inventory entries cannot exceed this order's reserved quantities. Saving replaces the earlier record.</p>
       {reservedInventory.length > 0 && (
-        <div className="mb-4 rounded-xl bg-slate-50 p-3">
+        <div className="mb-4 rounded-2xl border border-leaf/15 bg-mint/30 p-3">
           <p className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-600">Reserved vs. entered</p>
           <ul className="space-y-1.5 text-sm">
             {reservedInventory.map((material) => {
@@ -326,7 +326,7 @@ function UsageForm({ orderId, snapshot, materials, usage, onSaved }: { orderId: 
         {err && <Alert kind="error">{err}</Alert>}
         {overReserved && <Alert kind="error">{overReservedMaterial?.name ?? 'Reserved material'}: {formatQuantity(overReserved.used, overReservedMaterial?.unit)} exceeds the {formatQuantity(overReserved.reserved, overReservedMaterial?.unit)} reserved for this order.</Alert>}
         {lines.map((l, i) => (
-          <div key={l.key} className="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
+          <div key={l.key} className="grid gap-2 rounded-2xl border border-slate-200/80 bg-white/70 p-3 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
             <Field label={`Material ${i + 1}`} htmlFor={`u-mat-${l.key}`}>
               <Select id={`u-mat-${l.key}`} value={l.material_id} onChange={(e) => {
                 const m = materials.find((x) => x.id === e.target.value)

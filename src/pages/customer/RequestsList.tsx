@@ -14,13 +14,13 @@ export default function RequestsList() {
     [profile?.id],
   )
   const newLink = (
-    <Link to="/app/requests/new" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-semibold text-white hover:bg-action-dark">
+    <Link to="/app/requests/new" className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-action px-4 py-2 text-sm font-extrabold text-white shadow-sm transition hover:bg-action-dark">
       <PlusCircle className="h-4 w-4" aria-hidden /> New request
     </Link>
   )
   return (
     <>
-      <PageHeader title="My requests" description="Production and repair requests you have created." actions={newLink} />
+      <PageHeader title="My requests" description="Your production and repair requests." actions={newLink} />
       {error && <Alert kind="error">{error}</Alert>}
       {loading && !data ? (
         <Spinner />
@@ -28,7 +28,7 @@ export default function RequestsList() {
         <div className="grid gap-3">
           {data.map((r) => (
             <Link key={r.id} to={`/app/requests/${r.id}`} className="block">
-              <Card className="transition-colors hover:border-action">
+              <Card className="transition-all hover:-translate-y-0.5 hover:border-leaf/50 hover:shadow-md">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-semibold text-ink">{r.title}</p>
