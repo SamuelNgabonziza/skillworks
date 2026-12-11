@@ -271,11 +271,36 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
 - Impact is computed only at completion from measured usage; no baseline → no reduction claimed; no carbon claims.
 - Customer-confirmed material records are not independently audited; demonstration figures remain illustrative.
 
-## Pending
-- Merge PR #3 into `main` (approved), then verify the Vercel production deployment.
-- Owner: set `VITE_FURNITURE_FEATURE_ENABLED=true` in Vercel Production and redeploy (`docs/DEPLOYMENT.md`).
-- Owner: disconnect Git from the duplicate `skillworks-xi` project after verifying production.
-- Not tested: real confirmation-email delivery.
+## Production release — frontend (2026-12-11)
+- PR #3 was merged into `main` (merge commit `f316036`). Vercel deployed the new production bundle to
+  `https://skillworksfortisa.vercel.app/`, connected to the hosted Supabase project.
+- These all return HTTP 200: `/`, `/signin`, `/register`, `/app`, `robots.txt`, `sitemap.xml` and the Google
+  verification file. The canonical link is unchanged.
+- Browser tests against the production site with temporary confirmed accounts (desktop + Pixel 7) pass 12 of 16:
+  - Passed (8 per device): landing, full bag transaction to verified impact, AI-failure fallback, role guard, and
+    real Gemini extraction followed by confirmation.
+  - Not runnable against production (4): the self-registration tests use `@example.test` addresses, which hosted Auth
+    rejects as invalid; email confirmation stays on. They pass locally.
+- Temporary accounts were removed; production again holds only the 2 demo accounts and their data.
+
+## Production furniture activation (2026-12-11)
+- The owner set `VITE_FURNITURE_FEATURE_ENABLED=true` for Production in Vercel and redeployed.
+- Browser tests against `https://skillworksfortisa.vercel.app/` with temporary confirmed accounts (desktop + Pixel 7):
+  12 of 12 pass.
+  - **Furniture:** a reclaimed-timber dining table, from request through matching (Recovered materials route),
+    quotations, acceptance and reservation, to measured use. Recording 21 kg against the 20 kg reserved is rejected;
+    18 kg is recorded. The customer then confirms completion and sees the impact report.
+  - **Bag:** the full transaction to verified impact.
+  - **Also passing:** real Gemini extraction followed by confirmation, the AI-failure fallback, the role guard and the
+    landing page.
+- **Textile (clothing) backend check:** the `verify:live` flow run with category `clothing` passed all 19 steps
+  (matching, quotations, reservation, measured usage, completion, impact).
+- All temporary accounts and records were removed; production again holds only the 2 demo accounts and their data.
+- **Preview default:** furniture is enabled only when the value is exactly `"true"` (`src/config/features.ts`, unit
+  test `release-preparation.test.ts`). Preview builds without the variable keep furniture hidden.
+
+## Pending (owner)
+- Disconnect Git from the duplicate `skillworks-xi` Vercel project (do not delete it); see `docs/DEPLOYMENT.md`.
 
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).

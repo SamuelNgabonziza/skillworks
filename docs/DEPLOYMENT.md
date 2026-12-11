@@ -55,8 +55,8 @@ Supabase Auth (read-only check): site URL `https://skillworksfortisa.vercel.app`
 
 ### Owner-side Vercel consolidation (no deletion, no new project)
 1. Canonical project (serves `skillworksfortisa.vercel.app`) → Settings → Environment Variables → Production: confirm
-   `PUBLIC_SITE_URL=https://skillworksfortisa.vercel.app`, `VITE_FURNITURE_FEATURE_ENABLED=false`,
-   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Settings → Git: repository `SamuelNgabonziza/skillworks`,
+   `PUBLIC_SITE_URL=https://skillworksfortisa.vercel.app`, `VITE_FURNITURE_FEATURE_ENABLED=true` (Production only;
+   absent or `false` in Preview keeps furniture hidden there), `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Settings → Git: repository `SamuelNgabonziza/skillworks`,
    production branch `main`. Leave the domain, Search Console file and robots/sitemap as they are.
 2. Duplicate project (serves `skillworks-xi.vercel.app`) → Settings → Git → **Disconnect**. It keeps its last
    deployment but stops rebuilding on every push to `main`. Do not delete the project.
