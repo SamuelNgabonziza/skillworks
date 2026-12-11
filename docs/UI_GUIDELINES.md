@@ -38,12 +38,16 @@
   - `public/images/tailoring-uganda.webp` (clothing) — Kateregga1,
     [A woman tailoring clothes in Uganda](https://commons.wikimedia.org/wiki/File:A_woman_tailoring_clothes_in_Uganda.jpg).
   - `public/images/bag-making.webp` (bags) — Wuzyprod,
-    [African tailor sewing a leather bag](https://commons.wikimedia.org/wiki/File:African_tailor_sewing_a_leather_bag.jpg).
+    [African tailor sewing a leather bag](https://commons.wikimedia.org/wiki/File:African_tailor_sewing_a_leather_bag.jpg),
+    Senegal. This broad African maker image complements the Uganda-focused craft photography.
   - `public/images/tailor-workshop.webp` (home textiles) — Yemi festus,
-    [An African tailor](https://commons.wikimedia.org/wiki/File:An_African_tailor.jpg).
+    [An African tailor](https://commons.wikimedia.org/wiki/File:An_African_tailor.jpg), Nigeria.
   - `public/images/woven-bag.webp` (accessories) — Delight Dzansi,
     [Unsplash photo RhElxpk8WNg](https://unsplash.com/photos/a-colorful-bag-with-a-handle-RhElxpk8WNg), [Unsplash License](https://unsplash.com/license).
   - `public/images/furniture-chair.webp` remains the chair illustration from Unsplash photo `1598300056393-4aac492f4344`.
+- Each Wikimedia derivative is an adapted WebP crop/resizing of the named source. Credits, source links and the
+  [CC BY-SA 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/) are retained here; reused derivatives must
+  also retain this attribution and remain available under CC BY-SA 4.0 or a compatible licence.
 - Canonical URL and homepage sitemap generation require an explicitly configured, confirmed HTTPS `PUBLIC_SITE_URL`.
   The current production domain is unknown, so no production URL is embedded. Authenticated and auth pages are
   non-indexable; only the homepage is eligible for the generated sitemap.
