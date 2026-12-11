@@ -308,6 +308,12 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
 - After deletion, the production pages, robots.txt, sitemap, Google verification file and canonical link all
   respond, and `skillworks-xi.vercel.app` returns 404. Live browser tests (bag on desktop, furniture on Pixel 7) pass.
 
+## Visual localisation (2026-12-11)
+- Replaced public-facing stock photos with licensed Wikimedia Commons photos of Ugandan and East African carpenters,
+  tailors and a bag maker (hero, furniture, bags, clothing and home-textile cards on the landing page, customer
+  dashboard and new-request form). Attribution is in `docs/UI_GUIDELINES.md`. No routes, logic, data or configuration
+  changed.
+
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
 - Real confirmation-email delivery is untested; demo accounts are pre-confirmed.

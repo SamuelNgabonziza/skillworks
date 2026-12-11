@@ -14,11 +14,11 @@ const MIME_EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/pn
 type ProductCategory = Database['public']['Enums']['product_category']
 const categories = (Object.keys(categoryLabels) as ProductCategory[]).filter((category) => furnitureFeatureEnabled || category !== 'furniture')
 const categoryImages: Partial<Record<ProductCategory, { src: string; alt: string }>> = {
-  bags: { src: '/images/woven-bag.webp', alt: '' },
-  clothing: { src: '/images/textile-sewing.webp', alt: '' },
+  bags: { src: '/images/bag-making.webp', alt: '' },
+  clothing: { src: '/images/tailoring-uganda.webp', alt: '' },
   accessories: { src: '/images/woven-bag.webp', alt: '' },
-  home_textiles: { src: '/images/textile-sewing.webp', alt: '' },
-  furniture: { src: '/images/reclaimed-table.webp', alt: '' },
+  home_textiles: { src: '/images/tailor-workshop.webp', alt: '' },
+  furniture: { src: '/images/timber-carpentry.webp', alt: '' },
 }
 
 export default function NewRequest() {

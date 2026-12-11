@@ -27,13 +27,22 @@
 - Customer actions for production and repair are immediately available. Each supported product category links to the
   existing request workflow with its category preselected; registration and sign-in preserve only safe `/app` return
   paths. The furniture card is non-interactive while the furniture feature gate is off.
-- Local optimized WebP photos are illustrative only, not current SkillWorks listings or outcome evidence. The
-  workshop, table, bag and textile photos are from free Unsplash photos under the
-  [Unsplash License](https://unsplash.com/license); source pages are retained for attribution and review:
-  - `public/images/furniture-workshop.webp` — Job Savelsberg, [Unsplash photo 7UZRCMt9FME](https://unsplash.com/photos/a-man-working-on-a-chair-in-a-shop-7UZRCMt9FME).
-  - `public/images/reclaimed-table.webp` — Suhyeon Choi, [Unsplash photo yX1RlZpC8ZU](https://unsplash.com/photos/brown-wooden-end-table-beside-white-wall-yX1RlZpC8ZU).
-  - `public/images/woven-bag.webp` — Delight Dzansi, [Unsplash photo RhElxpk8WNg](https://unsplash.com/photos/a-colorful-bag-with-a-handle-RhElxpk8WNg).
-  - `public/images/textile-sewing.webp` — Collab Media, [Unsplash photo upKXvfgKABY](https://unsplash.com/photos/a-woman-using-a-sewing-machine-to-sew-clothes-upKXvfgKABY).
+- Local optimized WebP photos are illustrative only, not current SkillWorks listings or outcome evidence. Public
+  imagery shows East African makers and workshops (Uganda first) so the product reads as local. People photos are
+  from Wikimedia Commons under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); they were resized and
+  cropped to WebP, and the derivatives stay under the same licence:
+  - `public/images/furniture-workshop.webp` (hero, dashboard, social preview) — Shona Kobuyambi,
+    [Young female carpenter 01](https://commons.wikimedia.org/wiki/File:Young_female_carpenter_01.jpg), Uganda.
+  - `public/images/timber-carpentry.webp` (furniture) — Zavuga chrispus,
+    [Carpentery](https://commons.wikimedia.org/wiki/File:Carpentery.jpg), Uganda.
+  - `public/images/tailoring-uganda.webp` (clothing) — Kateregga1,
+    [A woman tailoring clothes in Uganda](https://commons.wikimedia.org/wiki/File:A_woman_tailoring_clothes_in_Uganda.jpg).
+  - `public/images/bag-making.webp` (bags) — Wuzyprod,
+    [African tailor sewing a leather bag](https://commons.wikimedia.org/wiki/File:African_tailor_sewing_a_leather_bag.jpg).
+  - `public/images/tailor-workshop.webp` (home textiles) — Yemi festus,
+    [An African tailor](https://commons.wikimedia.org/wiki/File:An_African_tailor.jpg).
+  - `public/images/woven-bag.webp` (accessories) — Delight Dzansi,
+    [Unsplash photo RhElxpk8WNg](https://unsplash.com/photos/a-colorful-bag-with-a-handle-RhElxpk8WNg), [Unsplash License](https://unsplash.com/license).
   - `public/images/furniture-chair.webp` remains the chair illustration from Unsplash photo `1598300056393-4aac492f4344`.
 - Canonical URL and homepage sitemap generation require an explicitly configured, confirmed HTTPS `PUBLIC_SITE_URL`.
   The current production domain is unknown, so no production URL is embedded. Authenticated and auth pages are

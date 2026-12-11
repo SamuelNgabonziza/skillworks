@@ -18,23 +18,23 @@ const categories: CategoryCard[] = [
   {
     title: 'Furniture restoration',
     detail: furnitureFeatureEnabled ? 'Repair, restore and make' : 'Tables, chairs and timber',
-    image: '/images/reclaimed-table.webp',
-    alt: 'A timber table and bench beside plants and a window',
+    image: '/images/timber-carpentry.webp',
+    alt: 'A carpenter working timber at an outdoor workshop in Uganda',
     action: furnitureFeatureEnabled ? newRequestPath('production', 'furniture') : null,
     extraImage: '/images/furniture-chair.webp',
   },
   {
     title: 'Bags',
     detail: 'Make or repair useful pieces',
-    image: '/images/woven-bag.webp',
-    alt: 'A colorful woven fabric bag',
+    image: '/images/bag-making.webp',
+    alt: 'A tailor stitching a leather bag on a sewing machine',
     action: newRequestPath('production', 'bags'),
   },
   {
     title: 'Clothing',
     detail: 'Mend, remake and reuse',
-    image: '/images/textile-sewing.webp',
-    alt: 'Fabric being sewn on a sewing machine',
+    image: '/images/tailoring-uganda.webp',
+    alt: 'A woman sewing clothes outside her home in Uganda',
     action: newRequestPath('production', 'clothing'),
   },
   {
@@ -47,8 +47,8 @@ const categories: CategoryCard[] = [
   {
     title: 'Home textiles',
     detail: 'Repair, remake and reuse',
-    image: '/images/textile-sewing.webp',
-    alt: 'Fabric being sewn on a sewing machine',
+    image: '/images/tailor-workshop.webp',
+    alt: 'A tailor sewing fabric in his workshop',
     action: newRequestPath('production', 'home_textiles'),
   },
 ]
@@ -139,7 +139,7 @@ export function Landing() {
           <div className="relative overflow-hidden rounded-[1.5rem] border border-white bg-white p-2 shadow-[0_20px_55px_-35px_rgba(36,69,42,0.55)] sm:rounded-[2rem] sm:p-2.5">
             <img
               src="/images/furniture-workshop.webp"
-              alt="A furniture maker repairing a woven chair in a workshop"
+              alt="A young carpenter measuring timber in a Ugandan workshop"
               className="aspect-[1.3] w-full rounded-[1.1rem] object-cover object-[42%_center] sm:aspect-[1.55] sm:rounded-[1.5rem]"
               fetchPriority="high"
               width="1400"

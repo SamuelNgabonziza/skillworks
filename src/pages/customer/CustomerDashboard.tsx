@@ -11,10 +11,10 @@ import { formatDate, formatPercent, formatQuantity, formatUGX } from '../../util
 import { newRequestPath } from '../../utils/navigation.ts'
 
 const categories = [
-  { key: 'bags', image: '/images/woven-bag.webp', icon: BriefcaseBusiness },
-  { key: 'clothing', image: '/images/textile-sewing.webp', icon: Shirt },
+  { key: 'bags', image: '/images/bag-making.webp', icon: BriefcaseBusiness },
+  { key: 'clothing', image: '/images/tailoring-uganda.webp', icon: Shirt },
   { key: 'accessories', image: '/images/woven-bag.webp', icon: Tag },
-  { key: 'home_textiles', image: '/images/textile-sewing.webp', icon: Package },
+  { key: 'home_textiles', image: '/images/tailor-workshop.webp', icon: Package },
 ] as const
 
 async function loadCustomerDashboard(userId: string) {
@@ -129,7 +129,7 @@ export function CustomerDashboard() {
               ))}
               {!furnitureFeatureEnabled && (
                 <div className="relative flex min-h-28 items-end overflow-hidden rounded-2xl border border-slate-200 bg-timber/15 p-3">
-                  <img src="/images/reclaimed-table.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+                  <img src="/images/timber-carpentry.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-45" />
                   <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent" />
                   <div className="relative flex w-full items-end justify-between gap-2 text-white">
                     <span className="text-sm font-extrabold">Furniture restoration</span>
