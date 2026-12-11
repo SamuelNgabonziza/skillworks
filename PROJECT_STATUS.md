@@ -283,10 +283,24 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
     rejects as invalid; email confirmation stays on. They pass locally.
 - Temporary accounts were removed; production again holds only the 2 demo accounts and their data.
 
+## Production furniture activation (2026-12-11)
+- The owner set `VITE_FURNITURE_FEATURE_ENABLED=true` for Production in Vercel and redeployed.
+- Browser tests against `https://skillworksfortisa.vercel.app/` with temporary confirmed accounts (desktop + Pixel 7):
+  12 of 12 pass.
+  - **Furniture:** a reclaimed-timber dining table, from request through matching (Recovered materials route),
+    quotations, acceptance and reservation, to measured use. Recording 21 kg against the 20 kg reserved is rejected;
+    18 kg is recorded. The customer then confirms completion and sees the impact report.
+  - **Bag:** the full transaction to verified impact.
+  - **Also passing:** real Gemini extraction followed by confirmation, the AI-failure fallback, the role guard and the
+    landing page.
+- **Textile (clothing) backend check:** the `verify:live` flow run with category `clothing` passed all 19 steps
+  (matching, quotations, reservation, measured usage, completion, impact).
+- All temporary accounts and records were removed; production again holds only the 2 demo accounts and their data.
+- **Preview default:** furniture is enabled only when the value is exactly `"true"` (`src/config/features.ts`, unit
+  test `release-preparation.test.ts`). Preview builds without the variable keep furniture hidden.
+
 ## Pending (owner)
-- Set `VITE_FURNITURE_FEATURE_ENABLED=true` in Vercel Production and redeploy (`docs/DEPLOYMENT.md`). Furniture
-  stays hidden until then. Its desktop and mobile journey already passed against the hosted backend.
-- Disconnect Git from the duplicate `skillworks-xi` Vercel project after checking production (do not delete it).
+- Disconnect Git from the duplicate `skillworks-xi` Vercel project (do not delete it); see `docs/DEPLOYMENT.md`.
 
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).

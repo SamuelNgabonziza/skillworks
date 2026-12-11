@@ -36,7 +36,7 @@ payments or commissions.
 
 Close: SDG 12 (responsible consumption and production), supported by SDG 8 (decent work) and SDG 11 (sustainable cities).
 
-## Furniture scenario (available once the owner enables the furniture flag in Vercel)
+## Furniture scenario (live in production)
 Covered by `tests/e2e/furniture.spec.ts` (desktop and Pixel 7, also run against the hosted backend). Do not seed these
 values as real stock or present them as a completed real transaction. Provider: furniture production capability (Carpentry, max 200 × 100 × 120 cm, 20 kg timber per table),
 30 kg reclaimed mahogany boards confirmed structurally suitable, 50 kg new mahogany. Customer: one dining table,
