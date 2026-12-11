@@ -85,3 +85,29 @@ export async function signUp(params: { email: string; password: string; fullName
 export async function signIn(email: string, password: string) {
   return supabase.auth.signInWithPassword({ email, password })
 }
+
+export async function resetPassword(email: string) {
+  return supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  })
+}
+
+export async function updatePassword(password: string) {
+  return supabase.auth.updateUser({ password })
+}
+
+export async function resendConfirmation(email: string) {
+  return supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: `${window.location.origin}/signin` },
+  })
+}
+
+export async function dashboardDestination(userId: string, requestedDestination: string): Promise<string> {
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+  if (!profile) return '/app'
+  if (profile.role === 'artisan') return '/app'
+  if (requestedDestination.startsWith('/app/requests')) return requestedDestination
+  return '/app'
+}

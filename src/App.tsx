@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './services/auth.tsx'
 import { AppShell } from './components/AppShell.tsx'
 import { Alert, Spinner } from './components/ui.tsx'
 import { Landing } from './pages/Landing.tsx'
-import { RegisterPage, SignInPage } from './pages/AuthPages.tsx'
+import { RegisterPage, ResetPasswordPage, SignInPage, ForgotPasswordPage } from './pages/AuthPages.tsx'
 import { Dashboard } from './pages/Dashboard.tsx'
 import { signInPath } from './utils/navigation.ts'
 
@@ -39,12 +39,17 @@ function RouteMetadata() {
   useEffect(() => {
     const privateRoute = pathname === '/app' || pathname.startsWith('/app/')
     const authRoute = pathname === '/signin' || pathname === '/register'
+      || pathname === '/forgot-password' || pathname === '/reset-password'
     document.title = pathname === '/'
       ? 'SkillWorks — Local making, repair and resource conservation'
       : pathname === '/signin'
         ? 'Sign in | SkillWorks'
         : pathname === '/register'
           ? 'Create an account | SkillWorks'
+          : pathname === '/forgot-password'
+            ? 'Reset password | SkillWorks'
+            : pathname === '/reset-password'
+              ? 'Choose a new password | SkillWorks'
           : 'Private workspace | SkillWorks'
 
     const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
@@ -69,6 +74,8 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route
             path="/app"
             element={

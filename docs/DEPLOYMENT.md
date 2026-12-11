@@ -115,6 +115,34 @@ Already applied from this branch:
 - Auth: email confirmation **on**; site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes the production origin, `localhost:5173` and an old Devin preview URL.
 - Confirmed demo accounts and the demo workshop (`npm run seed:demo`, see below).
 
+### Public registration and password recovery (owner configuration required)
+
+The registration and login UI supports any standard valid email address, including Gmail, Outlook, Yahoo and university
+domains. Providers are not allow-listed. Accounts choose Customer or Service Provider; the database trigger assigns only
+those two roles and a client cannot change `role`, `is_admin` or `is_demo`. RLS continues to restrict private requests,
+orders, workshop records and inventory.
+
+Keep email confirmation enabled. Before production testing:
+1. In Supabase **Authentication → URL Configuration**, keep Site URL
+   `https://skillworksfortisa.vercel.app` and add exact redirect URLs:
+   `https://skillworksfortisa.vercel.app/signin`,
+   `https://skillworksfortisa.vercel.app/reset-password`, and
+   `https://skillworksfortisa.vercel.app/**`.
+2. In Supabase **Authentication → Providers → Email**, keep Confirm email enabled. Do not weaken secure email
+   confirmation for ordinary accounts.
+3. If the default Supabase sender does not deliver reliably, configure an owner-controlled SMTP provider under
+   **Authentication → SMTP Settings**. Use a verified sender domain, SPF/DKIM records recommended by the provider,
+   an approved From name/address, and the provider's SMTP host, port, username and password. Store only the SMTP
+   password in Supabase; never place it in Vercel, the repository or `VITE_` variables.
+4. With an approved test account, register each role, open the confirmation email, confirm, sign in, and verify the
+   correct `/app` dashboard. Then test Forgot password, open the reset email, set a new password and sign in again.
+5. Do not use demo credentials for public registration tests. Preserve existing demo accounts and their passwords
+   for the competition; do not create or alter them through this public-auth UI change.
+
+Production delivery and confirmation cannot be verified from source code alone. The owner must supply or authorize
+separate test inboxes and use the steps above to confirm actual sender delivery, spam handling, confirmation redirects
+and password-reset redirects on desktop and mobile.
+
 ### Gemini extraction retries and fallback
 
 Deployed: `extract-requirements` v7 (2026-12-11) contains this retry/fallback code and furniture-aware extraction.

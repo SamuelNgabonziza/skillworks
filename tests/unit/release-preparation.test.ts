@@ -90,9 +90,16 @@ describe('public release metadata and routing', () => {
       rewrites: Array<{ source: string; destination: string }>
       headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
     }
-    expect(config.rewrites.map(({ source }) => source)).toEqual(['/app', '/app/:path*', '/signin', '/register'])
+    expect(config.rewrites.map(({ source }) => source)).toEqual([
+      '/app',
+      '/app/:path*',
+      '/signin',
+      '/register',
+      '/forgot-password',
+      '/reset-password',
+    ])
     expect(config.rewrites.every(({ destination }) => destination === '/index.html')).toBe(true)
-    for (const route of ['/app', '/app/:path*', '/signin', '/register']) {
+    for (const route of ['/app', '/app/:path*', '/signin', '/register', '/forgot-password', '/reset-password']) {
       expect(config.headers.some((entry) => entry.source === route && entry.headers.some(
         (header) => header.key === 'X-Robots-Tag' && header.value === 'noindex, nofollow',
       ))).toBe(true)

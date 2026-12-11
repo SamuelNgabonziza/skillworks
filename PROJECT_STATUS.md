@@ -314,6 +314,14 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
   dashboard and new-request form). Attribution is in `docs/UI_GUIDELINES.md`. No routes, logic, data or configuration
   changed.
 
+## Public authentication review (2026-12-11)
+- Inspected the existing Supabase registration, sign-in, role-trigger and RLS implementation. No provider allow-list or
+  demo-only authentication gate exists in registration.
+- Added password-reset and password-update routes, resend-confirmation handling, provider-neutral email guidance,
+  clear authentication errors and role-aware post-login routing. Existing secure role assignment and RLS were not changed.
+- Production confirmation-email delivery and both-role login testing require approved test accounts and owner-side SMTP
+  or Supabase sender verification; exact owner steps are in `docs/DEPLOYMENT.md`.
+
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
 - Real confirmation-email delivery is untested; demo accounts are pre-confirmed.
