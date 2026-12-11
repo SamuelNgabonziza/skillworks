@@ -322,6 +322,16 @@ functions do not contain furniture-aware extraction/matching; deploy both functi
 - Production confirmation-email delivery and both-role login testing require approved test accounts and owner-side SMTP
   or Supabase sender verification; exact owner steps are in `docs/DEPLOYMENT.md`.
 
+## Mandatory production release (2026-12-11)
+- Owner-approved visual and public-authentication work was fast-forward merged into `main` and pushed as commit
+  `4bb1043`. Vercel is connected to `main` and serves the new bundle at `https://skillworksfortisa.vercel.app/`.
+- Production browser checks passed on desktop and mobile for the homepage, furniture-enabled category, registration,
+  sign-in and forgot-password routes. Both Customer and Service Provider role choices are visible, the canonical URL
+  remains production, and all public imagery loads without horizontal overflow.
+- Independent confirmation-email delivery and account sign-in for both roles remain outstanding because no approved
+  test inbox credentials or SMTP credentials are available in this session. No hosted Supabase Auth setting or sender
+  was changed; the exact owner-side URL/SMTP steps remain in `docs/DEPLOYMENT.md`.
+
 ## Remaining limitations
 - No payments, messaging or admin UI (out of MVP scope).
 - Real confirmation-email delivery is untested; demo accounts are pre-confirmed.
