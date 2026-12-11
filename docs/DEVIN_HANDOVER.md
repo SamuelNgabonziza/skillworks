@@ -122,4 +122,4 @@ Production release (2026-12-11, owner-approved):
   Afterwards, remove them with `node scripts/cleanup-live-e2e.ts`.
 - **Frontend:** PR #3 merged to `main` and live on skillworksfortisa (verified with live browser tests).
 - **Furniture:** enabled in Vercel Production by the owner; verified live on desktop and mobile.
-- **Owner step:** disconnect the duplicate Vercel project. Real confirmation-email delivery is untested.
+- **Vercel:** the duplicate `skillworks` project was deleted; `skillworksfortisa` is the only hosting project. Real confirmation-email delivery is untested.

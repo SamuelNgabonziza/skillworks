@@ -53,16 +53,14 @@ Owner-side next steps (no change to the production address):
 Supabase Auth (read-only check): site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes
 `https://skillworksfortisa.vercel.app/**` and `localhost:5173`; email confirmation on. No hosted setting was changed.
 
-### Owner-side Vercel consolidation (no deletion, no new project)
-1. Canonical project (serves `skillworksfortisa.vercel.app`) → Settings → Environment Variables → Production: confirm
-   `PUBLIC_SITE_URL=https://skillworksfortisa.vercel.app`, `VITE_FURNITURE_FEATURE_ENABLED=true` (Production only;
-   absent or `false` in Preview keeps furniture hidden there), `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Settings → Git: repository `SamuelNgabonziza/skillworks`,
-   production branch `main`. Leave the domain, Search Console file and robots/sitemap as they are.
-2. Duplicate project (serves `skillworks-xi.vercel.app`) → Settings → Git → **Disconnect**. It keeps its last
-   deployment but stops rebuilding on every push to `main`. Do not delete the project.
-3. Optional: duplicate project → Settings → Deployment Protection → enable Vercel Authentication, so only signed-in
-   team members can open it and search engines see a single public site.
-4. Do not add `skillworks-xi.vercel.app` to Supabase redirect URLs or Search Console.
+### Vercel consolidation (done 2026-12-11)
+The single hosting project is `skillworksfortisa` (`prj_gaqi1c2YqvhCNWcimhpaV764A0HY`, team `samuel-prosper`).
+It is linked to `SamuelNgabonziza/skillworks` and deploys production from `main`. The duplicate `skillworks` project
+(`skillworks-xi.vercel.app`) was deleted with owner approval.
+
+Production environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (Production + Preview),
+`PUBLIC_SITE_URL` and `VITE_FURNITURE_FEATURE_ENABLED=true` (Production only, so Preview keeps furniture hidden).
+Do not add other Vercel addresses to Supabase redirect URLs or Search Console.
 
 ## Refinement Phase 1 database migration (hosted application reported)
 
