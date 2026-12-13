@@ -180,4 +180,26 @@ describe('Gemini transient failure handling', () => {
     expect(calls).toEqual([primaryModel, primaryModel])
     expect(clock).toBeLessThanOrEqual(2_000)
   })
+
+  it('switches to the fallback when the primary sends headers but its body stalls', async () => {
+    const calls: string[] = []
+    const result = await generateWithFallback({
+      primaryModel,
+      fallbackModel,
+      request: async (model) => {
+        calls.push(model)
+        if (model === fallbackModel) return new Response('{"ok":true}', { status: 200 })
+        const stalled = new ReadableStream({
+          start(controller) {
+            controller.error(new DOMException('Signal timed out.', 'TimeoutError'))
+          },
+        })
+        return new Response(stalled, { status: 200 })
+      },
+    })
+
+    expect(calls).toEqual([primaryModel, fallbackModel])
+    expect(result.model).toBe(fallbackModel)
+    expect(await result.response.json()).toEqual({ ok: true })
+  })
 })

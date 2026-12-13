@@ -47,7 +47,9 @@ async function requestWithRetries(
     if (remaining < MIN_ATTEMPT_MS) return { error: new GeminiUnavailableError('Gemini time budget exhausted', model) }
     let response: Response
     try {
-      response = await options.request(model, AbortSignal.timeout(Math.min(options.attemptTimeoutMs, remaining)))
+      const raw = await options.request(model, AbortSignal.timeout(Math.min(options.attemptTimeoutMs, remaining)))
+      // Read the body inside the attempt so a stalled body also counts as a timeout for this model.
+      response = new Response(await raw.text(), { status: raw.status, statusText: raw.statusText, headers: raw.headers })
     } catch (error) {
       // A hung or unreachable model is not retried; the fallback model gets the remaining time instead.
       return { error: new GeminiUnavailableError(error instanceof Error ? error.message : String(error), model) }
@@ -58,7 +60,6 @@ async function requestWithRetries(
     const delayMs = baseDelay + Math.floor(options.random() * baseDelay)
     if (options.now() + delayMs + MIN_ATTEMPT_MS > deadline) return { response }
     options.onRetry?.(model, retry + 1, delayMs)
-    await response.body?.cancel()
     await options.sleep(delayMs)
   }
 }
@@ -89,7 +90,6 @@ export async function generateWithFallback({
   }
 
   onFallback?.(primaryModel, fallbackModel)
-  if ('response' in primary) await primary.response.body?.cancel()
   const fallback = await requestWithRetries(fallbackModel, options, deadline)
   if ('error' in fallback) throw fallback.error
   return { response: fallback.response, model: fallbackModel }
