@@ -14,7 +14,28 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | E.1 Refinement 03A.1 | Compact homepage, category entry points, safe furniture isolation and Vercel release preparation | ✅ release candidate; deployment pending |
 | F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
 | G. Final engineering verification | Local DB + furniture verification, defect fixes, bag + furniture browser E2E, Gemini/Vercel review | ✅ local; hosted changes await owner approval |
-| H. Final visual enhancement | Brighter natural palette, reusable UI styling, refreshed landing and consistent customer/provider shell | ✅ implemented, committed and pushed; PR #6 open; release held pending preview access and approved-account validation |
+| H. Final visual enhancement | Brighter natural palette, reusable UI styling, refreshed landing and consistent customer/provider shell | ✅ verified 2026-12-13 (see Release verification below); merged via reviewed PR #6 |
+
+## PR #6 release verification (2026-12-13)
+- Code review: the 21 changed files are presentation-only (palette, shared primitives, layout classes, decorative
+  `BrandLeaves`); no query, RPC, route, auth, Gemini, matching, impact or furniture-gate logic changed. New colour pairs
+  meet WCAG AA for text (white on action 4.7:1, slate-500 on cream 4.7:1, forest on mint 8.6:1).
+- Local stack: `npm test` ✅ 56; typecheck/lint/build ✅; `supabase db reset` + `npm run test:integration` ✅ 40/41
+  (the live-Gemini extraction test timed out on Gemini 503s from this machine; the hosted function passed below);
+  `npm run test:e2e` ✅ 14 passed, 2 live-Gemini skipped (desktop, Pixel 7, furniture desktop + mobile).
+- Password recovery (local stack + Mailpit): Customer (Pixel 7) and Service Provider (desktop + Pixel 7) registered,
+  requested a reset, followed the emailed link to `/reset-password`, set a new password; the old password was
+  rejected and the new one signed in.
+- Hosted backend with a production build of this branch (furniture on), temporary admin-confirmed accounts: 12/12
+  Playwright tests passed — bag transaction to verified impact (desktop + Pixel 7), furniture reclaimed-timber
+  transaction (desktop + Pixel 7), live Gemini extraction (desktop + Pixel 7), AI-failure fallback, role guard.
+  The 14 temporary accounts were removed with `scripts/cleanup-live-e2e.ts`; production counts were unchanged
+  (6 users, 5 requests, 2 workshops, 1 order, 1 impact record, 0 reserved stock).
+- Not verified: real confirmation-email delivery. Hosted Auth currently auto-confirms sign-ups and has no custom SMTP,
+  so confirmation emails are not sent; re-enabling confirmation needs an owner-provided SMTP sender.
+- Matching: open requests reach only workshops with an eligible match. The hidden clothing-repair request has no
+  workshop offering `clothing/repair` (configuration, not an engine defect). Matching runs when a request is
+  confirmed or reopened, so capability/stock added later is not applied to older open requests.
 
 ## Final visual enhancement (2026-12-11)
 - Started from the current `main` commit on a separate local branch; no production branch, domain, deployment, backend,
