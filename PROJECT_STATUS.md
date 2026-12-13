@@ -1,6 +1,6 @@
 # SkillWorks — Project Status
 
-Current work: `feature/final-ui-enhancement` · Commit `e5bf9fd` · PR #6 open · Production branch: `main` · PR #1 remains unchanged. This refinement was not merged or deployed.
+Production: `main` at `38edc07` (PRs #8–#11, 2026-12-13) · https://skillworksfortisa.vercel.app/
 Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
 
 ## Milestones
@@ -15,6 +15,28 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
 | G. Final engineering verification | Local DB + furniture verification, defect fixes, bag + furniture browser E2E, Gemini/Vercel review | ✅ local; hosted changes await owner approval |
 | H. Final visual enhancement | Brighter natural palette, reusable UI styling, refreshed landing and consistent customer/provider shell | ✅ verified 2026-12-13 (see Release verification below); merged via reviewed PR #6 |
+
+## Production hardening release (2026-12-13, owner-approved)
+- Merged: #8 password show/hide (`5fa0c18`), #9 automatic re-matching (`e32e092`), #10 Gemini time budget and
+  fallback (`eb12b16`), #11 live self-registration E2E (`38edc07`). Vercel production build of `38edc07` succeeded.
+- Hosted Edge Functions deployed: `rematch-workshop` v2 (new), `match-request` v7, `extract-requirements` v9.
+  `GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite` set after checking it with the existing API key (3 sample requests,
+  correct category, quantity, budget, deadline, dimensions and material preference). It also returned occasional 503,
+  429 and one 15 s timeout, so manual entry remains the safety net.
+- Combined branch before merge: unit ✅ 63, integration ✅ 45 (live Gemini), E2E ✅ 16, typecheck/lint/build ✅.
+- Production after deploy: live Playwright ✅ 16/16. That covered registration, sign-out and sign-in for both roles,
+  the password toggle, bag and furniture transactions to verified impact (desktop + Pixel 7), live Gemini extraction
+  and the AI-failure fallback. `verify-live-transaction` ✅ 19 steps. A hosted re-matching check ✅ 10 steps:
+  a late workshop sees an existing open request, a rerun adds no duplicates, no real request was touched, pausing
+  withdraws eligibility and anonymous calls get 401. All temporary accounts were removed; production counts and
+  quotation/order/material fingerprints were identical before and after.
+- Demo accounts kept; their passwords were rotated to random values that were never stored, and their sessions were
+  revoked. No demo credentials are in the repository.
+- Gemini: some models accept a call and never answer. Each attempt is now capped at 15 s and all attempts at 30 s.
+  A hang moves to the fallback model, and the customer otherwise sees "temporarily unavailable" with manual entry.
+- Security advisors: all public tables have RLS. Expected warnings remain for security-definer RPCs. One platform
+  event-trigger function, `rls_auto_enable`, is not from this repo. Leaked-password protection requires a paid plan.
+- Email: owner chose a dedicated Gmail SMTP sender; not connected yet (awaiting secure configuration).
 
 ## PR #6 release verification (2026-12-13)
 - Code review: the 21 changed files are presentation-only (palette, shared primitives, layout classes, decorative
@@ -37,7 +59,7 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
   scrolls so Sign out stays reachable (review finding, verified at 740×320 for both roles).
 - Matching: open requests reach only workshops with an eligible match. The hidden clothing-repair request has no
   workshop offering `clothing/repair` (configuration, not an engine defect). Matching runs when a request is
-  confirmed or reopened, so capability/stock added later is not applied to older open requests.
+  confirmed or reopened, and (since #9) whenever a provider saves its workshop, skills or stock.
 
 ## Final visual enhancement (2026-12-11)
 - Started from the current `main` commit on a separate local branch; no production branch, domain, deployment, backend,
