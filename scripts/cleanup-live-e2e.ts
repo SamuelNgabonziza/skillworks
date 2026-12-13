@@ -29,6 +29,26 @@ function reservations(snapshot: unknown): Map<string, number> {
   return totals
 }
 
+async function must(query: PromiseLike<{ error: unknown }>) {
+  const { error } = await query
+  if (error) throw error
+}
+
+// Compare-and-set so a reservation made concurrently by a live order is never overwritten.
+async function release(materialId: string, quantity: number) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data: material, error } = await admin.from('materials').select('quantity_reserved').eq('id', materialId).maybeSingle()
+    if (error) throw error
+    if (!material) return
+    const { data: updated, error: updateError } = await admin.from('materials')
+      .update({ quantity_reserved: Math.max(Number(material.quantity_reserved) - quantity, 0) })
+      .eq('id', materialId).eq('quantity_reserved', material.quantity_reserved).select('id')
+    if (updateError) throw updateError
+    if (updated.length) return
+  }
+  throw new Error(`Could not release ${quantity} reserved on material ${materialId}`)
+}
+
 const userIds = readFileSync(env('E2E_LIVE_USERS_FILE'), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)
 if (userIds.length) {
   const { data: workshops } = await admin.from('workshops').select('id').in('owner_id', userIds)
@@ -40,22 +60,15 @@ if (userIds.length) {
     requestIds.length ? `request_id.in.(${requestIds.join(',')})` : null,
   ].filter(Boolean).join(',')
   if (orderFilter) {
-    const { data: orders } = await admin.from('orders').select('id, status, quotation_snapshot').or(orderFilter)
-    const orderIds = (orders ?? []).map((o) => o.id)
-    // An interrupted run can leave an order still holding stock; release it first, as cancelling would, so the
-    // inventory guard lets the test workshop's materials be removed and any other workshop's stock is restored.
+    const { data: orders, error } = await admin.from('orders').select('id, status, quotation_snapshot').or(orderFilter)
+    if (error) throw error
+    // An interrupted run can leave an order still holding stock. Delete the order first, then release its stock as
+    // cancelling would: a crash in between leaves stock over-reserved (cleanup reports FAIL) but never released twice.
     for (const order of orders ?? []) {
+      await must(admin.from('impact_records').delete().eq('order_id', order.id))
+      await must(admin.from('orders').delete().eq('id', order.id))
       if (!RESERVING_STATUSES.has(order.status)) continue
-      for (const [materialId, quantity] of reservations(order.quotation_snapshot)) {
-        const { data: material } = await admin.from('materials').select('quantity_reserved').eq('id', materialId).maybeSingle()
-        if (!material) continue
-        const remaining = Math.max(Number(material.quantity_reserved) - quantity, 0)
-        await admin.from('materials').update({ quantity_reserved: remaining }).eq('id', materialId)
-      }
-    }
-    if (orderIds.length) {
-      await admin.from('impact_records').delete().in('order_id', orderIds)
-      await admin.from('orders').delete().in('id', orderIds)
+      for (const [materialId, quantity] of reservations(order.quotation_snapshot)) await release(materialId, quantity)
     }
   }
   if (requestIds.length) await admin.from('requests').delete().in('id', requestIds)
