@@ -43,3 +43,16 @@ export function toMatchRows(requestId: string, results: MatchResult[]) {
 export function saveMatchRows(admin: SupabaseClient, rows: ReturnType<typeof toMatchRows>) {
   return admin.from('request_matches').upsert(rows, { onConflict: 'request_id,workshop_id,route' })
 }
+
+const PAGE_SIZE = 1000
+
+/** Reads every page of an ordered query, so results are not cut off at the API row limit. */
+export async function selectAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const rows: T[] = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1)
+    if (error) return { data: null, error }
+    rows.push(...(data ?? []))
+    if (!data || data.length < PAGE_SIZE) return { data: rows, error: null }
+  }
+}

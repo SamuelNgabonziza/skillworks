@@ -1,7 +1,7 @@
 // Re-evaluates the caller's workshop against every open request after the provider changes their workshop,
 // capabilities or materials, so newly eligible requests appear without the customer re-running matching.
 import { ENGINE_VERSION, matchRequest } from '../_shared/matching.ts'
-import { CAPABILITY_COLUMNS, MATERIAL_COLUMNS, WORKSHOP_COLUMNS, saveMatchRows, toMatchRows, toMatchWorkshops } from '../_shared/match-store.ts'
+import { CAPABILITY_COLUMNS, MATERIAL_COLUMNS, WORKSHOP_COLUMNS, saveMatchRows, selectAll, toMatchRows, toMatchWorkshops } from '../_shared/match-store.ts'
 import { authenticate, corsHeaders, json, todayIso } from '../_shared/http.ts'
 
 Deno.serve(async (req) => {
@@ -17,12 +17,12 @@ Deno.serve(async (req) => {
   const [capabilities, materials, requests, existing, quoted] = await Promise.all([
     auth.admin.from('workshop_capabilities').select(CAPABILITY_COLUMNS).eq('workshop_id', workshop.id),
     auth.admin.from('materials').select(MATERIAL_COLUMNS).eq('workshop_id', workshop.id),
-    auth.admin.from('requests').select('*').eq('status', 'open'),
-    auth.admin.from('request_matches').select('id, request_id, route').eq('workshop_id', workshop.id),
+    selectAll((from, to) => auth.admin.from('requests').select('*').eq('status', 'open').order('id').range(from, to)),
+    selectAll((from, to) => auth.admin.from('request_matches').select('id, request_id, route').eq('workshop_id', workshop.id).order('id').range(from, to)),
     auth.admin.from('quotations').select('request_id').eq('workshop_id', workshop.id).in('status', ['submitted', 'accepted']),
   ])
   const failed = capabilities.error ?? materials.error ?? requests.error ?? existing.error ?? quoted.error
-  if (failed) return json({ error: 'Could not load workshop data' }, 500)
+  if (failed || !requests.data || !existing.data) return json({ error: 'Could not load workshop data' }, 500)
 
   const [input] = toMatchWorkshops([workshop], capabilities.data, materials.data)
   // A request this workshop has already quoted on keeps its current match, so the quotation stays reachable.
