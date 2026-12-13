@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { newUser } from './helpers.ts'
-import { bagWorkshop, openBagRequest } from './fixtures.ts'
+import { admin, newUser } from './helpers.ts'
+import { bagWorkshop, openBagRequest, quotationArgs } from './fixtures.ts'
 
 describe('match-request edge function', () => {
   it('stores eligible and excluded options with reasons, visible to the right users', async () => {
@@ -58,5 +58,69 @@ describe.skipIf(process.env.SKIP_GEMINI === '1')('extract-requirements edge func
     const stranger = await newUser('customer')
     const res = await stranger.client.functions.invoke('extract-requirements', { body: { request_id: req.data!.id } })
     expect(res.error).not.toBeNull()
+  })
+})
+
+describe('rematch-workshop edge function', () => {
+  const rematch = (client: Awaited<ReturnType<typeof newUser>>['client']) => client.functions.invoke('rematch-workshop', { body: {} })
+  const rows = async (requestId: string, workshopId: string) =>
+    (await admin.from('request_matches').select('route, eligible').eq('request_id', requestId).eq('workshop_id', workshopId).order('route')).data!
+
+  it('shows existing open requests once a workshop adds a matching skill and stock, without touching other workshops', async () => {
+    const other = await bagWorkshop()
+    const { customer, request } = await openBagRequest()
+    expect((await customer.client.functions.invoke('match-request', { body: { request_id: request.id } })).error).toBeNull()
+    const otherBefore = await rows(request.id, other.workshop.id)
+
+    const late = await newUser('artisan')
+    const ws = (await late.client.from('workshops').insert({ owner_id: late.user.id, name: 'Late Joiner', location_district: 'Kampala' }).select().single()).data!
+    expect((await rematch(late.client)).error).toBeNull()
+    expect(await rows(request.id, ws.id)).toEqual([])
+    expect((await late.client.from('requests').select('id').eq('id', request.id)).data).toEqual([])
+
+    await late.client.from('workshop_capabilities').insert({ workshop_id: ws.id, product_category: 'bags', service: 'production', weekly_capacity_units: 50, min_lead_time_days: 1, material_per_unit: 0.2, material_unit: 'kg' })
+    await late.client.from('materials').insert({ workshop_id: ws.id, name: 'Recovered canvas', material_type: 'cotton_canvas', condition: 'recovered', unit: 'kg', quantity_available: 10, quality_grade: 'A', suitable_for: ['bags'] })
+    const res = await rematch(late.client)
+    expect(res.error).toBeNull()
+    expect(res.data.eligible).toBeGreaterThan(0)
+    expect((await rows(request.id, ws.id)).find((m) => m.route === 'recovered_production')).toMatchObject({ eligible: true })
+    expect((await late.client.from('requests').select('id').eq('id', request.id)).data).toHaveLength(1)
+
+    // Running again neither duplicates rows nor changes other workshops' matches.
+    const before = await rows(request.id, ws.id)
+    expect((await rematch(late.client)).error).toBeNull()
+    expect(await rows(request.id, ws.id)).toEqual(before)
+    expect(await rows(request.id, other.workshop.id)).toEqual(otherBefore)
+
+    // Pausing orders withdraws eligibility for requests not yet quoted.
+    await late.client.from('workshops').update({ is_accepting_orders: false }).eq('id', ws.id)
+    expect((await rematch(late.client)).error).toBeNull()
+    expect((await rows(request.id, ws.id)).every((m) => !m.eligible)).toBe(true)
+    expect((await late.client.from('requests').select('id').eq('id', request.id)).data).toEqual([])
+  })
+
+  it('keeps the match behind a submitted quotation and leaves the quotation untouched', async () => {
+    const shop = await bagWorkshop()
+    const { customer, request } = await openBagRequest()
+    expect((await customer.client.functions.invoke('match-request', { body: { request_id: request.id } })).error).toBeNull()
+    const quote = await shop.artisan.client.rpc('submit_quotation', quotationArgs(request.id, { p_materials: [{ material_id: shop.recovered.id, quantity: 4 }] }))
+    expect(quote.error).toBeNull()
+
+    await shop.artisan.client.from('workshops').update({ is_accepting_orders: false }).eq('id', shop.workshop.id)
+    expect((await rematch(shop.artisan.client)).error).toBeNull()
+    expect((await rows(request.id, shop.workshop.id)).find((m) => m.route === 'recovered_production')).toMatchObject({ eligible: true })
+    const { data: q } = await admin.from('quotations').select('status').eq('request_id', request.id).eq('workshop_id', shop.workshop.id).single()
+    expect(q!.status).toBe('submitted')
+    const { data: m } = await admin.from('materials').select('quantity_reserved').eq('id', shop.recovered.id).single()
+    expect(Number(m!.quantity_reserved)).toBe(0)
+  })
+
+  it('does nothing for users without a workshop and refuses anonymous calls', async () => {
+    const customer = await newUser('customer')
+    const res = await rematch(customer.client)
+    expect(res.error).toBeNull()
+    expect(res.data).toMatchObject({ eligible: 0, updated: 0 })
+    const anonRes = await fetch(`${process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'}/functions/v1/rematch-workshop`, { method: 'POST', body: '{}' })
+    expect(anonRes.status).toBe(401)
   })
 })

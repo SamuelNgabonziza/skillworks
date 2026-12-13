@@ -35,6 +35,33 @@ export async function invokeFunction<T>(name: string, body: Record<string, unkno
   return data as T
 }
 
+let refreshing: Promise<void> | null = null
+let refreshQueued = false
+
+/**
+ * Best-effort: re-evaluates the provider's workshop against open requests after a workshop, skill or stock change.
+ * Runs one refresh at a time and coalesces saves made meanwhile into one follow-up, so an older snapshot never lands last.
+ */
+export function refreshWorkshopMatches(): Promise<void> {
+  if (refreshing) {
+    refreshQueued = true
+    return refreshing
+  }
+  refreshing = (async () => {
+    do {
+      refreshQueued = false
+      try {
+        await invokeFunction('rematch-workshop', {})
+      } catch (err) {
+        console.warn('Could not refresh workshop matches', err)
+      }
+    } while (refreshQueued)
+  })().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
 export async function displayNames(ids: string[]): Promise<Record<string, string>> {
   const unique = [...new Set(ids.filter(Boolean))]
   if (unique.length === 0) return {}

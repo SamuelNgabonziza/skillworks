@@ -1,8 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { Boxes, Factory, Pencil, Plus, Store, Trash2 } from 'lucide-react'
 import { useAuth } from '../../services/auth.tsx'
 import { supabase } from '../../services/supabase.ts'
-import { check, checkMaybe, errorMessage, useLoader } from '../../services/api.ts'
+import { check, checkMaybe, errorMessage, refreshWorkshopMatches, useLoader } from '../../services/api.ts'
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea } from '../../components/ui.tsx'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { categoryLabels } from '../../components/status.tsx'
@@ -30,6 +30,10 @@ async function loadWorkshop(ownerId: string) {
 export default function WorkshopPage() {
   const { profile } = useAuth()
   const { data, error, loading, reload } = useLoader(() => loadWorkshop(profile!.id), [profile?.id])
+  const changed = useCallback(async () => {
+    await reload()
+    void refreshWorkshopMatches()
+  }, [reload])
   if (loading && !data) return <Spinner />
   if (error && !data) return <Alert kind="error">{error}</Alert>
   if (!data) return null
@@ -37,11 +41,11 @@ export default function WorkshopPage() {
     <>
       <PageHeader title="Workshop & materials" description="Your skills and stock determine matches. Inventory quantities stay private." />
       <div className="flex flex-col gap-5">
-        <ProfileCard workshop={data.workshop} ownerId={profile!.id} onSaved={reload} />
+        <ProfileCard workshop={data.workshop} ownerId={profile!.id} onSaved={changed} />
         {data.workshop && (
           <>
-            <CapabilitiesCard workshopId={data.workshop.id} capabilities={data.capabilities} onChanged={reload} />
-            <MaterialsCard workshopId={data.workshop.id} materials={data.materials} onChanged={reload} />
+            <CapabilitiesCard workshopId={data.workshop.id} capabilities={data.capabilities} onChanged={changed} />
+            <MaterialsCard workshopId={data.workshop.id} materials={data.materials} onChanged={changed} />
           </>
         )}
       </div>
