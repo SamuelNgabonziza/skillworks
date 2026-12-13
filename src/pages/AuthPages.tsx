@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Store, UserRound } from 'lucide-react'
 import { BrandLeaves } from '../components/BrandLeaves.tsx'
 import { Logo } from '../components/Logo.tsx'
-import { Alert, Button, Card, Field, Input, cx } from '../components/ui.tsx'
+import { Alert, Button, Card, Field, Input, PasswordInput, cx } from '../components/ui.tsx'
 import { dashboardDestination, resendConfirmation, resetPassword, signIn, signUp, updatePassword, useAuth } from '../services/auth.tsx'
 import { errorMessage, supabaseConfigured } from '../services/supabase.ts'
 import type { UserRole } from '../types/app.ts'
@@ -77,7 +77,7 @@ export function SignInPage() {
           <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <Field label="Password" htmlFor="password">
-          <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <Button type="submit" loading={busy} disabled={!supabaseConfigured}>
           Sign in
@@ -185,7 +185,7 @@ export function RegisterPage() {
           <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <Field label="Password" htmlFor="password" hint="At least 8 characters.">
-          <Input id="password" type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput id="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <Button type="submit" loading={busy} disabled={!supabaseConfigured}>
           Create account
@@ -282,10 +282,10 @@ export function ResetPasswordPage() {
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           {error && <Alert kind="error">{error}</Alert>}
           <Field label="New password" htmlFor="new-password" hint="At least 8 characters.">
-            <Input id="new-password" type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordInput id="new-password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <Field label="Confirm password" htmlFor="confirm-password">
-            <Input id="confirm-password" type="password" required autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+            <PasswordInput id="confirm-password" required autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
           </Field>
           <Button type="submit" loading={busy}>
             Update password
