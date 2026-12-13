@@ -1,14 +1,14 @@
 // Extracts structured requirements from a customer's request with Gemini (server-side only).
 // The output is validated before being saved; on any failure the customer can enter details manually.
 import { buildUserPrompt, GEMINI_RESPONSE_SCHEMA, parseGeminiText, SYSTEM_INSTRUCTION } from '../_shared/extraction.ts'
-import { generateWithFallback } from '../_shared/gemini.ts'
+import { GeminiUnavailableError, generateWithFallback } from '../_shared/gemini.ts'
 import { authenticate, corsHeaders, json, readRequestId, todayIso } from '../_shared/http.ts'
 
 const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite'
 const FALLBACK_MODEL = Deno.env.get('GEMINI_FALLBACK_MODEL')?.trim() || 'gemini-3.6-flash'
 const HOURLY_LIMIT = 20
 const UNAVAILABLE = 'AI extraction could not be completed. Please enter the details manually.'
-const TEMPORARILY_UNAVAILABLE = 'AI is temporarily overloaded. Please retry shortly or enter the details manually.'
+const TEMPORARILY_UNAVAILABLE = 'AI is temporarily unavailable. Please retry shortly or enter the details manually.'
 const RATE_LIMITED = 'The AI service is rate-limited. Please try again later or enter the details manually.'
 
 function toBase64(bytes: Uint8Array): string {
@@ -80,17 +80,17 @@ Deno.serve(async (req) => {
     const { response: res, model } = await generateWithFallback({
       primaryModel: MODEL,
       fallbackModel: FALLBACK_MODEL,
-      request: (selectedModel) =>
+      request: (selectedModel, signal) =>
         fetch(`https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          signal: AbortSignal.timeout(30_000),
+          signal,
           body: requestBody,
         }),
       onRetry: (selectedModel, retry, delayMs) =>
         console.warn('Gemini 503; retrying', { model: selectedModel, retry, delayMs }),
       onFallback: (primaryModel, fallbackModel) =>
-        console.warn('Gemini primary model remained unavailable; trying fallback', { primaryModel, fallbackModel }),
+        console.warn('Gemini primary model unavailable; trying fallback', { primaryModel, fallbackModel }),
     })
     usedModel = model
     if (!res.ok) {
@@ -103,6 +103,7 @@ Deno.serve(async (req) => {
     output = body?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
   } catch (error) {
     console.error('Gemini request failed', error instanceof Error ? error.message : error)
+    if (error instanceof GeminiUnavailableError) return await fail(503, TEMPORARILY_UNAVAILABLE)
     return await fail(502, 'The AI service could not be reached. Please enter the details manually.')
   }
 
