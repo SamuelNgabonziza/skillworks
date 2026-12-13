@@ -1,6 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Leaf, Menu, ShieldCheck, Store, Trees, Wrench, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ClipboardCheck,
+  Leaf,
+  Menu,
+  PencilLine,
+  ShieldCheck,
+  Store,
+  UsersRound,
+  Wrench,
+  X,
+} from 'lucide-react'
+import { BrandLeaves } from '../components/BrandLeaves.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { furnitureFeatureEnabled } from '../config/features.ts'
 import { newRequestPath, registrationPath } from '../utils/navigation.ts'
@@ -54,9 +67,9 @@ const categories: CategoryCard[] = [
 ]
 
 const steps = [
-  { title: 'Describe what you need', detail: 'Review the details before sharing.' },
-  { title: 'Compare local options', detail: 'Check skills, materials and quotations.' },
-  { title: 'Complete the work', detail: 'Track progress and confirm completion.' },
+  { title: 'Choose a category', detail: 'Tell us what you need.', icon: ClipboardCheck },
+  { title: 'Review your request', detail: 'Check the details before sharing.', icon: PencilLine },
+  { title: 'Meet skilled people', detail: 'Compare local options and quotations.', icon: UsersRound },
 ]
 
 export function Landing() {
@@ -67,26 +80,26 @@ export function Landing() {
 
   return (
     <div className="min-h-screen bg-app">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-app/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-orange/10 bg-app/95 shadow-[0_3px_18px_-15px_rgba(23,73,31,0.5)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" aria-label="SkillWorks home" onClick={closeMenu}><Logo /></Link>
 
           <nav className="hidden items-center gap-6 md:flex" aria-label="Main navigation">
-            <a className="text-sm font-bold text-slate-700 transition hover:text-forest" href="#categories">What we support</a>
-            <a className="text-sm font-bold text-slate-700 transition hover:text-forest" href="#how-it-works">How it works</a>
-            <Link className="text-sm font-bold text-slate-700 transition hover:text-forest" to={providerSignUp}>For Service Providers</Link>
+            <a className="text-sm font-extrabold text-slate-700 transition hover:text-forest" href="#categories">What we support</a>
+            <a className="text-sm font-extrabold text-slate-700 transition hover:text-forest" href="#how-it-works">How it works</a>
+            <Link className="text-sm font-extrabold text-slate-700 transition hover:text-forest" to={providerSignUp}>For Service Providers</Link>
           </nav>
 
           <div className="hidden items-center gap-2 md:flex">
-            <Link to="/signin" className="rounded-xl px-3 py-2 text-sm font-bold text-forest transition hover:bg-sage">Sign in</Link>
-            <Link to={customerSignUp} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-action px-4 py-2 text-sm font-bold text-white transition hover:bg-action-dark">
+            <Link to="/signin" className="rounded-xl px-3 py-2 text-sm font-extrabold text-forest transition hover:bg-mint/70">Sign in</Link>
+            <Link to={customerSignUp} className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-action px-4 py-2 text-sm font-extrabold text-white shadow-[0_5px_14px_-7px_rgba(174,58,8,0.75)] transition hover:bg-action-dark">
               Get started <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
 
           <button
             type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white text-forest md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white/80 text-forest md:hidden"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
@@ -97,65 +110,73 @@ export function Landing() {
         </div>
 
         <nav id="mobile-navigation" className="grid gap-1 border-t border-slate-200 bg-app px-4 py-3 md:hidden" aria-label="Mobile navigation" hidden={!menuOpen}>
-          <a onClick={closeMenu} className="rounded-lg px-3 py-3 text-sm font-bold text-ink hover:bg-sage" href="#categories">What we support</a>
-          <a onClick={closeMenu} className="rounded-lg px-3 py-3 text-sm font-bold text-ink hover:bg-sage" href="#how-it-works">How it works</a>
-          <Link onClick={closeMenu} className="rounded-lg px-3 py-3 text-sm font-bold text-ink hover:bg-sage" to={providerSignUp}>For Service Providers</Link>
+          <a onClick={closeMenu} className="rounded-lg px-3 py-3 text-sm font-bold text-ink hover:bg-mint/70" href="#categories">What we support</a>
+          <a onClick={closeMenu} className="rounded-lg px-3 py-3 text-sm font-bold text-ink hover:bg-mint/70" href="#how-it-works">How it works</a>
+          <Link onClick={closeMenu} className="rounded-lg px-3 py-3 text-sm font-bold text-ink hover:bg-mint/70" to={providerSignUp}>For Service Providers</Link>
           <div className="mt-1 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3">
-            <Link onClick={closeMenu} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-bold text-forest" to="/signin">Sign in</Link>
-            <Link onClick={closeMenu} className="rounded-xl bg-action px-4 py-3 text-center text-sm font-bold text-white" to={customerSignUp}>Get started</Link>
+            <Link onClick={closeMenu} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-extrabold text-forest" to="/signin">Sign in</Link>
+            <Link onClick={closeMenu} className="rounded-xl bg-action px-4 py-3 text-center text-sm font-extrabold text-white" to={customerSignUp}>Get started</Link>
           </div>
         </nav>
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-7xl items-center gap-6 px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-8">
-          <div>
-            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-leaf/25 bg-sage px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-forest">
-              <Leaf className="h-4 w-4" aria-hidden /> Repair. Reuse. Make with care.
-            </p>
-            <h1 className="max-w-xl text-[2.65rem] font-extrabold leading-[1.05] tracking-tight text-forest sm:text-5xl lg:text-[3.5rem]">
-              Give things a longer life.
-            </h1>
-            <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
-              Find local skills for repairs and useful new work. Furniture restoration and responsible timber use lead our conservation focus; bags, clothing, accessories and textiles belong here too.
-            </p>
-            {!furnitureFeatureEnabled && (
-              <p className="mt-2 text-sm font-semibold text-slate-600">Furniture tools are being prepared. Other supported requests are available now.</p>
-            )}
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <Link to={registrationPath('customer', newRequestPath('production'))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-5 py-3 text-sm font-extrabold text-white transition hover:bg-action-dark">
-                Make something <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <Link to={registrationPath('customer', newRequestPath('repair'))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-forest/20 bg-white px-5 py-3 text-sm font-extrabold text-forest transition hover:bg-sage">
-                Repair something <Wrench className="h-4 w-4" aria-hidden />
-              </Link>
-            </div>
-            <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-600">
-              <Check className="h-4 w-4 shrink-0 text-leaf" aria-hidden />
-              Choose a category and review every request before sharing it.
-            </p>
-          </div>
+        <section className="relative isolate overflow-hidden">
+          <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#fffaf0] via-app to-[#f6eedc]" />
+          <BrandLeaves className="absolute -left-8 top-5 -z-10 hidden h-36 w-36 text-leaf/35 lg:block" />
+          <div className="absolute -bottom-14 -left-12 -z-10 h-40 w-72 rounded-[50%] bg-mint/65 blur-2xl" aria-hidden />
+          <div className="absolute -bottom-20 right-[30%] -z-10 h-36 w-72 rounded-[50%] bg-orange/10 blur-2xl" aria-hidden />
 
-          <div className="relative overflow-hidden rounded-[1.5rem] border border-white bg-white p-2 shadow-[0_20px_55px_-35px_rgba(36,69,42,0.55)] sm:rounded-[2rem] sm:p-2.5">
-            <img
-              src="/images/furniture-workshop.webp"
-              alt="A young carpenter measuring timber in a Ugandan workshop"
-              className="aspect-[1.3] w-full rounded-[1.1rem] object-cover object-[42%_center] sm:aspect-[1.55] sm:rounded-[1.5rem]"
-              fetchPriority="high"
-              width="1400"
-              height="900"
-            />
-            <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 text-xs font-bold text-forest shadow-sm sm:bottom-5 sm:left-5">
-              <Trees className="h-4 w-4" aria-hidden /> Illustration · repair and reuse
-            </span>
+          <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-8 lg:py-12">
+            <div className="relative">
+              <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-leaf/25 bg-mint px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-forest">
+                <Leaf className="h-4 w-4" aria-hidden /> Repair. Reuse. Make with care.
+              </p>
+              <h1 className="max-w-xl text-[2.75rem] font-extrabold leading-[1.02] tracking-tight text-forest sm:text-5xl lg:text-[3.75rem]">
+                Give things a longer life.
+              </h1>
+              <span className="mt-2 block h-1.5 w-24 rounded-full bg-action sm:w-32" aria-hidden />
+              <p className="mt-4 max-w-xl text-base leading-7 text-slate-700">
+                Find local skills for repairs and useful new work. Furniture restoration and responsible timber use lead our conservation focus; bags, clothing, accessories and textiles belong here too.
+              </p>
+              {!furnitureFeatureEnabled && (
+                <p className="mt-2 text-sm font-bold text-slate-600">Furniture tools are being prepared. Other supported requests are available now.</p>
+              )}
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                <Link to={registrationPath('customer', newRequestPath('production'))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-action px-5 py-3 text-sm font-extrabold text-white shadow-[0_7px_18px_-9px_rgba(174,58,8,0.8)] transition hover:bg-action-dark">
+                  Make something <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+                <Link to={registrationPath('customer', newRequestPath('repair'))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-forest/30 bg-white/75 px-5 py-3 text-sm font-extrabold text-forest transition hover:border-leaf hover:bg-mint/60">
+                  Repair something <Wrench className="h-4 w-4" aria-hidden />
+                </Link>
+              </div>
+              <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <Check className="h-4 w-4 shrink-0 text-leaf" aria-hidden />
+                Review every request before sharing it.
+              </p>
+            </div>
+
+            <figure className="relative rounded-[2rem] border-[6px] border-white bg-white p-1.5 shadow-[0_22px_55px_-32px_rgba(48,65,35,0.65)] sm:border-[8px]">
+              <img
+                src="/images/furniture-workshop.webp"
+                alt="A young carpenter measuring timber in a Ugandan workshop"
+                className="aspect-[1.28] w-full rounded-[1.45rem] object-cover object-[42%_center] sm:aspect-[1.55] sm:rounded-[1.5rem]"
+                fetchPriority="high"
+                width="1400"
+                height="900"
+              />
+              <figcaption className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border border-leaf/15 bg-white/95 px-3 py-2 text-xs font-extrabold text-forest shadow-sm sm:bottom-5 sm:left-5">
+                <Leaf className="h-4 w-4 text-leaf" aria-hidden /> Illustrative workshop photography
+              </figcaption>
+            </figure>
           </div>
         </section>
 
-        <section id="categories" className="scroll-mt-20 border-y border-slate-200 bg-white py-7 sm:py-9">
+        <section id="categories" className="scroll-mt-20 border-y border-orange/10 bg-white/70 py-8 sm:py-10">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-forest">One community, many skills</p>
+                <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-action">One community, many skills</p>
                 <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-forest sm:text-3xl">What would you like to work on?</h2>
               </div>
               <p className="max-w-md text-sm leading-5 text-slate-600">Choose a starting point. You can change the category in your request.</p>
@@ -164,25 +185,24 @@ export function Landing() {
               {categories.map((category) => {
                 const content = (
                   <>
-                    <span className="relative block">
-                      <img src={category.image} alt={category.alt} className="aspect-[4/3] w-full object-cover" loading="lazy" decoding="async" />
-                      {category.extraImage && (
-                        <img src={category.extraImage} alt="A wooden chair" className="absolute bottom-2 right-2 h-14 w-16 rounded-lg border-2 border-white object-cover shadow-md sm:h-16 sm:w-20" loading="lazy" decoding="async" />
-                      )}
-                    </span>
-                    <span className="flex min-h-[4.5rem] items-center justify-between gap-2 p-3 sm:p-4">
+                    <img src={category.image} alt={category.alt} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-forest/95 via-forest/45 to-transparent" aria-hidden />
+                    {category.extraImage && (
+                      <img src={category.extraImage} alt="A wooden chair" className="absolute right-3 top-3 h-12 w-14 rounded-xl border-2 border-white/90 object-cover shadow-md sm:h-14 sm:w-16" loading="lazy" decoding="async" />
+                    )}
+                    <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 text-left text-white sm:p-4">
                       <span>
-                        <span className="block text-sm font-extrabold text-forest sm:text-base">{category.title}</span>
-                        <span className="mt-0.5 block text-xs text-slate-600 sm:text-sm">{category.detail}</span>
+                        <span className="block text-sm font-extrabold leading-tight sm:text-base">{category.title}</span>
+                        <span className="mt-1 block text-xs text-white/90 sm:text-sm">{category.detail}</span>
                       </span>
                       {category.action
-                        ? <ArrowRight className="h-4 w-4 shrink-0 text-leaf" aria-hidden />
-                        : <span className="shrink-0 rounded-full bg-sage px-2 py-1 text-[0.65rem] font-bold text-forest">In preparation</span>}
+                        ? <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-forest shadow-sm transition group-hover:bg-mint"><ArrowRight className="h-4 w-4" aria-hidden /></span>
+                        : <span className="shrink-0 rounded-full bg-white/90 px-2 py-1 text-[0.65rem] font-bold text-forest">In preparation</span>}
                     </span>
                   </>
                 )
-                const className = `overflow-hidden rounded-2xl border bg-white text-left shadow-sm transition ${
-                  category.action ? 'border-slate-200 hover:-translate-y-0.5 hover:border-leaf/50 hover:shadow-md' : 'border-sage'
+                const className = `group relative aspect-[1.2] overflow-hidden rounded-2xl border bg-forest text-left shadow-[0_10px_22px_-18px_rgba(23,73,31,0.65)] transition ${
+                  category.action ? 'border-white hover:-translate-y-0.5 hover:shadow-lg' : 'border-sage'
                 }`
                 return category.action
                   ? <Link key={category.title} to={registrationPath('customer', category.action)} className={className}>{content}</Link>
@@ -193,42 +213,48 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="how-it-works" className="scroll-mt-20 border-b border-slate-200 py-8 sm:py-10">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section id="how-it-works" className="scroll-mt-20 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <div className="mx-auto max-w-7xl">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-forest">Clear from start to finish</p>
+                <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-action">Clear from start to finish</p>
                 <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-forest sm:text-3xl">Simple steps. Work you can follow.</h2>
               </div>
               <Link to={customerSignUp} className="inline-flex min-h-10 items-center gap-1 text-sm font-extrabold text-forest hover:underline">
                 Start a request <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
-            <ol className="grid gap-3 sm:grid-cols-3">
-              {steps.map((step, index) => (
-                <li key={step.title} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sage text-sm font-extrabold text-forest">0{index + 1}</span>
-                  <span>
-                    <span className="block font-extrabold text-forest">{step.title}</span>
-                    <span className="mt-0.5 block text-sm text-slate-600">{step.detail}</span>
-                  </span>
-                </li>
-              ))}
+            <ol className="grid gap-3 rounded-3xl border border-orange/10 bg-white/80 p-3 shadow-[0_12px_30px_-26px_rgba(53,61,37,0.55)] sm:grid-cols-3 sm:p-4">
+              {steps.map((step, index) => {
+                const Icon = step.icon
+                return (
+                  <li key={step.title} className="flex items-center gap-3 rounded-2xl px-3 py-3 sm:px-4">
+                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${index === 1 ? 'bg-orange/10 text-action' : 'bg-mint text-forest'}`}>
+                      <Icon className="h-6 w-6" aria-hidden />
+                    </span>
+                    <span>
+                      <span className="block font-extrabold text-forest">{index + 1}. {step.title}</span>
+                      <span className="mt-0.5 block text-sm text-slate-600">{step.detail}</span>
+                    </span>
+                  </li>
+                )
+              })}
             </ol>
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-7xl gap-3 px-4 py-8 sm:grid-cols-2 sm:px-6 sm:py-10 lg:px-8">
-          <div className="rounded-2xl bg-forest p-5 text-white sm:p-6">
+        <section className="mx-auto grid max-w-7xl gap-3 px-4 pb-8 sm:grid-cols-2 sm:px-6 sm:pb-10 lg:px-8">
+          <div className="relative isolate overflow-hidden rounded-3xl bg-forest p-5 text-white sm:p-6">
+            <BrandLeaves className="absolute -right-4 -top-5 -z-10 h-36 w-36 text-white/10" />
             <div className="flex items-center gap-2 text-sage"><ShieldCheck className="h-5 w-5" aria-hidden /><p className="text-xs font-extrabold uppercase tracking-wide">Impact with evidence</p></div>
-            <h2 className="mt-3 text-xl font-extrabold">No made-up numbers.</h2>
-            <p className="mt-2 text-sm leading-6 text-white/85">Material claims come from recorded quantities. Repair counts come from completed, customer-confirmed orders.</p>
+            <h2 className="mt-3 text-xl font-extrabold">Clear, recorded outcomes.</h2>
+            <p className="mt-2 max-w-md text-sm leading-6 text-white/90">Material claims come from recorded quantities. Repair counts come from completed, customer-confirmed orders.</p>
           </div>
-          <div id="for-providers" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div id="for-providers" className="scroll-mt-20 rounded-3xl border border-orange/15 bg-white/85 p-5 shadow-[0_10px_26px_-22px_rgba(53,61,37,0.55)] sm:p-6">
             <div className="flex items-center gap-2 text-forest"><Store className="h-5 w-5" aria-hidden /><p className="text-xs font-extrabold uppercase tracking-wide">For local workshops</p></div>
             <h2 className="mt-3 text-xl font-extrabold text-forest">Put your skills and materials to work.</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">Join SkillWorks as a Service Provider and share what your workshop can do.</p>
-            <Link to={providerSignUp} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-forest/20 px-4 py-2 text-sm font-extrabold text-forest transition hover:bg-sage">
+            <Link to={providerSignUp} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-2xl border border-forest/25 bg-mint/50 px-4 py-2 text-sm font-extrabold text-forest transition hover:bg-mint">
               Join as a Service Provider <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
@@ -236,7 +262,7 @@ export function Landing() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-orange/10 bg-white/75">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <div>
             <Logo />

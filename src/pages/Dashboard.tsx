@@ -36,7 +36,7 @@ function Stat({ icon, label, value, note, to }: { icon: ReactNode; label: string
   const body = (
     <Card className="h-full transition-colors hover:border-action">
       <div className="flex items-center gap-3">
-        <div className="rounded-full bg-mint p-2 text-forest">{icon}</div>
+        <div className="rounded-2xl bg-mint p-2.5 text-forest">{icon}</div>
         <div>
           <p className="text-xs text-slate-500">{label}</p>
           <p className="text-xl font-bold text-ink">{value}</p>
@@ -66,10 +66,10 @@ function ProviderDashboard() {
         description="Manage your workshop, materials, quotations and orders."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link to="/app/incoming" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-semibold text-white hover:bg-action-dark">
+            <Link to="/app/incoming" className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-action px-4 py-2 text-sm font-extrabold text-white shadow-sm transition hover:bg-action-dark">
               <Inbox className="h-4 w-4" aria-hidden /> Incoming requests
             </Link>
-            <Link to="/app/workshop" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-forest hover:bg-slate-50">
+            <Link to="/app/workshop" className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-leaf/30 bg-white/90 px-4 py-2 text-sm font-extrabold text-forest transition hover:bg-mint/60">
               <Store className="h-4 w-4" aria-hidden /> Workshop & materials
             </Link>
           </div>
@@ -123,7 +123,7 @@ function ProviderDashboard() {
 function ImpactSummaryCard({ title, note, summary, emptyAction }: { title: string; note: string; summary: ImpactGroupSummary; emptyAction?: ReactNode }) {
   return (
     <Card>
-      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Recycle className="h-5 w-5 text-action" aria-hidden /> {title}</h2>
+      <h2 className="mb-1 flex items-center gap-2 text-lg"><Recycle className="h-5 w-5 text-action" aria-hidden /> {title}</h2>
       <p className="mb-4 text-sm text-slate-600">{note}</p>
       {summary.orders === 0 ? (
         <p className="text-sm text-slate-500">No completed orders to report yet. {emptyAction}</p>
@@ -141,7 +141,7 @@ function ImpactSummaryCard({ title, note, summary, emptyAction }: { title: strin
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {summary.units.map((unit) => (
-                <div key={unit.unit} className="rounded-lg border border-slate-200 p-4" data-testid="impact-total">
+                <div key={unit.unit} className="rounded-2xl border border-slate-200/80 bg-white/70 p-4" data-testid="impact-total">
                   <p className="text-sm font-medium text-slate-600">Quantities in {unit.unit}</p>
                   <p className="mt-1 text-2xl font-bold text-forest">{formatQuantity(unit.recovered_qty, unit.unit)} recovered</p>
                   <p className="text-sm text-slate-700">{formatQuantity(unit.new_qty, unit.unit)} new material used</p>
@@ -185,7 +185,7 @@ function ImpactSummaryCard({ title, note, summary, emptyAction }: { title: strin
 
 function SummaryMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3">
+    <div className="rounded-xl border border-white bg-slate-50/80 p-3 ring-1 ring-forest/[0.04]">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="text-lg font-bold text-ink">{value}</p>
     </div>

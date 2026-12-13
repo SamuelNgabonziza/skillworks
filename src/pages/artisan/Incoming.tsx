@@ -26,7 +26,7 @@ export default function Incoming() {
   const { data, error, loading } = useLoader(() => loadIncoming(profile!.id), [profile?.id])
   return (
     <>
-      <PageHeader title="Incoming requests" description="Open requests your workshop can fulfil, found by the matching engine from your capabilities and inventory." />
+      <PageHeader title="Incoming requests" description="Open requests matched to your workshop's skills and available materials." />
       {error && <Alert kind="error">{error}</Alert>}
       {loading && !data ? (
         <Spinner />
@@ -36,10 +36,10 @@ export default function Incoming() {
         <div className="grid gap-3">
           {data.requests.map((r) => (
             <Link key={r.id} to={`/app/incoming/${r.id}`}>
-              <Card className="transition-colors hover:border-action">
+              <Card className="transition-all hover:-translate-y-0.5 hover:border-leaf/50 hover:shadow-md">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="font-semibold text-ink">{r.title}</p>
+                    <p className="font-extrabold text-forest">{r.title}</p>
                     <p className="text-sm text-slate-600">
                       {data.names[r.customer_id] ?? 'Customer'} · {r.request_type === 'repair' ? 'Repair' : 'Production'}
                       {r.product_category && ` · ${categoryLabels[r.product_category]}`}

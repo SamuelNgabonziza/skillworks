@@ -1,5 +1,6 @@
 import { ArrowRight, BriefcaseBusiness, CheckCircle2, ClipboardList, Leaf, Package, Recycle, Shirt, Tag, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { BrandLeaves } from '../../components/BrandLeaves.tsx'
 import { useAuth } from '../../services/auth.tsx'
 import { supabase } from '../../services/supabase.ts'
 import { check, useLoader } from '../../services/api.ts'
@@ -77,24 +78,25 @@ export function CustomerDashboard() {
 
   return (
     <div className="space-y-5">
-      <section className="relative isolate overflow-hidden rounded-3xl bg-forest text-white">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-forest text-white shadow-[0_16px_34px_-24px_rgba(23,73,31,0.8)]">
         <img
           src="/images/furniture-workshop.webp"
           alt=""
           className="absolute inset-0 -z-20 h-full w-full object-cover opacity-30"
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest via-forest/90 to-forest/35" />
-        <div className="grid gap-5 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest via-forest/90 to-forest/40" />
+        <BrandLeaves className="absolute right-8 top-1 h-32 w-32 text-white/15" />
+        <div className="relative grid gap-5 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-2xl">
-            <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.16em] text-sage">Your SkillWorks home</p>
+            <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.16em] text-[#e8edbd]">Your SkillWorks home</p>
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome, {profile.full_name.split(' ')[0]}.</h1>
             <p className="mt-1 text-sm text-white/85">Make something useful. Give what you own a longer life.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Link to={newRequestPath('production')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sage px-4 py-2.5 text-sm font-extrabold text-forest hover:bg-white focus-visible:outline-white">
+            <Link to={newRequestPath('production')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-action px-4 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-action-dark focus-visible:outline-white">
               <Package className="h-4 w-4" aria-hidden /> Make something
             </Link>
-            <Link to={newRequestPath('repair')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/60 bg-white/95 px-4 py-2.5 text-sm font-extrabold text-forest hover:bg-white focus-visible:outline-white">
+            <Link to={newRequestPath('repair')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-white/60 bg-white/95 px-4 py-2.5 text-sm font-extrabold text-forest hover:bg-mint focus-visible:outline-white">
               <Wrench className="h-4 w-4" aria-hidden /> Repair something
             </Link>
           </div>
@@ -236,7 +238,7 @@ export function CustomerDashboard() {
 
 function ActivityMetric({ icon, label, value, to }: { icon: React.ReactNode; label: string; value: number; to: string }) {
   return (
-    <Link to={to} className="flex min-h-16 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm hover:border-leaf">
+    <Link to={to} className="flex min-h-16 items-center gap-2 rounded-2xl border border-white bg-white/90 px-3 py-2 shadow-[0_8px_20px_-18px_rgba(53,61,37,0.65)] ring-1 ring-forest/[0.04] transition hover:-translate-y-0.5 hover:border-leaf/50">
       <span className="rounded-xl bg-mint p-2 text-forest">{icon}</span>
       <span className="min-w-0">
         <span className="block text-xl font-extrabold leading-tight text-forest">{value}</span>

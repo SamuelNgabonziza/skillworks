@@ -192,7 +192,7 @@ export default function RequestDetail() {
               <p className="font-extrabold text-forest">{availableQuotes.length} quotation{availableQuotes.length === 1 ? '' : 's'} ready to compare</p>
               <p className="text-xs text-slate-600">View price, timing and materials without scrolling through the full request.</p>
             </div>
-            <a href="#quotations" className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-forest px-3 py-2 text-sm font-bold text-white hover:bg-action-dark">
+            <a href="#quotations" className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-action px-3 py-2 text-sm font-extrabold text-white shadow-sm hover:bg-action-dark">
               Compare quotations <ArrowRight className="h-4 w-4" aria-hidden />
             </a>
           </Card>
@@ -208,19 +208,19 @@ export default function RequestDetail() {
 
         <Card>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
+            <h2 className="flex items-center gap-2 text-lg">
               <ListChecks className="h-5 w-5 text-action" aria-hidden /> Requirements
             </h2>
             <AiProvenance request={request} />
           </div>
-          <p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+          <p className="mb-4 rounded-2xl border border-slate-200/70 bg-app/70 p-3 text-sm text-slate-700">
             <span className="font-medium">Your description:</span> {request.raw_description}
           </p>
           {missingInformation.length > 0 && editorOpen && (
             <div className="mb-4"><Alert kind="info" title="Still needed">{missingInformation.join('; ')}</Alert></div>
           )}
           {request.image_observations.length > 0 && editorOpen && (
-            <details className="mb-4 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+            <details className="mb-4 rounded-2xl border border-leaf/20 bg-white/70 px-3 py-2 text-sm">
               <summary className="cursor-pointer font-semibold text-slate-700">Image observations (uncertain)</summary>
               <p className="mt-2 text-slate-600">{request.image_observations.join('; ')}</p>
             </details>
@@ -313,7 +313,7 @@ function RequirementSummary({ request }: { request: RequestRow }) {
   return (
     <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
       {rows.map(([k, v]) => (
-        <div key={k}>
+        <div key={k} className="rounded-xl bg-slate-50/80 px-3 py-2">
           <dt className="text-slate-500">{k}</dt>
           <dd className="font-medium text-ink">{v}</dd>
         </div>
@@ -327,9 +327,9 @@ function MatchesSection({ matches, workshops, canRematch, onRematch, busy }: { m
   const eligible = matches.filter((m) => m.eligible).sort((a, b) => Number(b.score) - Number(a.score))
   const excluded = matches.filter((m) => !m.eligible)
   return (
-    <Card>
+    <Card className="border-leaf/15 bg-white/90">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink">Preliminary matches</h2>
+        <h2 className="flex items-center gap-2 text-lg"><ListChecks className="h-5 w-5 text-leaf" aria-hidden /> Preliminary matches</h2>
         {canRematch && <Button variant="secondary" onClick={onRematch} loading={busy}><RefreshCw className="h-4 w-4" aria-hidden /> Re-run matching</Button>}
       </div>
       <p className="mb-2 text-sm text-slate-600">Early suitability results—not quotations or commitments. Matching checks capabilities, materials, stock, capacity and timing.</p>
@@ -345,7 +345,7 @@ function MatchesSection({ matches, workshops, canRematch, onRematch, busy }: { m
             const c = m.score_components as unknown as ScoreComponents
             const planned = m.material_summary as unknown as PlannedMaterial[]
             return (
-              <li key={m.id} className="rounded-lg border border-slate-200 p-4" data-testid="match">
+              <li key={m.id} className="rounded-2xl border border-leaf/15 bg-white/80 p-4 shadow-[0_8px_20px_-18px_rgba(53,61,37,0.65)]" data-testid="match">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold text-ink">{workshops[m.workshop_id]?.name ?? 'Workshop'}</p>
@@ -356,7 +356,7 @@ function MatchesSection({ matches, workshops, canRematch, onRematch, busy }: { m
                     <p className="text-xs text-slate-500">suitability</p>
                   </div>
                 </div>
-                <div role="meter" aria-label={`Suitability ${Math.round(Number(m.score) * 100)} out of 100`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Number(m.score) * 100)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                <div role="meter" aria-label={`Suitability ${Math.round(Number(m.score) * 100)} out of 100`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Number(m.score) * 100)} className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
                   <div className="h-full rounded-full bg-leaf" style={{ width: `${Math.max(0, Math.min(100, Number(m.score) * 100))}%` }} />
                 </div>
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
@@ -377,7 +377,7 @@ function MatchesSection({ matches, workshops, canRematch, onRematch, busy }: { m
           <summary className="cursor-pointer font-medium text-slate-700">Excluded options ({excluded.length})</summary>
           <ul className="mt-2 space-y-2">
             {excluded.map((m) => (
-              <li key={m.id} className="rounded-lg bg-slate-50 p-3">
+              <li key={m.id} className="rounded-xl border border-slate-200/70 bg-slate-50/80 p-3">
                 <span className="font-medium text-ink">{workshops[m.workshop_id]?.name ?? 'Workshop'}</span> · <RouteBadge route={m.route} />
                 <p className="mt-1 text-slate-600">{m.exclusion_reasons.join('; ')}</p>
               </li>
@@ -422,7 +422,7 @@ function QuotationsSection(props: {
 
   return (
     <Card id="quotations" tabIndex={-1}>
-      <h2 className="mb-1 text-lg font-semibold text-ink">Quotations</h2>
+      <h2 className="mb-1 flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-action" aria-hidden /> Quotations</h2>
       <p className="mb-4 text-sm text-slate-600">Submitted prices and expected timing from Service Providers. Accepting a quotation reserves its materials and creates an order.</p>
       {ranked.length === 0 ? (
         <EmptyState icon={<Trophy className="h-6 w-6" />} title="No quotations yet" description="Matched Service Providers can now review your request and send quotations. This page updates when you refresh." />
@@ -443,7 +443,7 @@ function QuoteCard({ r, source, workshop, recommended, rate, canAccept, busy, on
   const totalMaterial = o.new_qty + o.recovered_qty
   const recoveredShare = totalMaterial > 0 ? (o.recovered_qty / totalMaterial) * 100 : 0
   return (
-    <article className={`rounded-xl border p-3.5 ${recommended ? 'border-action ring-2 ring-mint' : 'border-slate-200'}`} data-testid="quotation">
+    <article className={`rounded-2xl border bg-white/80 p-4 shadow-[0_10px_26px_-22px_rgba(53,61,37,0.65)] ${recommended ? 'border-action/60 bg-orange/[0.035] ring-2 ring-mint' : 'border-slate-200/80'}`} data-testid="quotation">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-ink">{workshop?.name ?? 'Workshop'}</p>

@@ -35,7 +35,7 @@ export default function WorkshopPage() {
   if (!data) return null
   return (
     <>
-      <PageHeader title="Workshop & materials" description="Your capabilities and inventory decide which requests reach you. Only you can see your inventory quantities." />
+      <PageHeader title="Workshop & materials" description="Your skills and stock determine matches. Inventory quantities stay private." />
       <div className="flex flex-col gap-5">
         <ProfileCard workshop={data.workshop} ownerId={profile!.id} onSaved={reload} />
         {data.workshop && (
@@ -198,12 +198,12 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
     <>
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Factory className="h-5 w-5 text-action" aria-hidden /> Capabilities & capacity</h2>
-      <p className="mb-4 text-sm text-slate-600">For production, declare material use per unit so the matching engine can check your inventory.{furnitureFeatureEnabled && ' Furniture routes also require declared maximum dimensions.'}</p>
+      <p className="mb-4 text-sm text-slate-600">Declare material use per unit so matching can check stock.{furnitureFeatureEnabled && ' Furniture also needs maximum dimensions.'}</p>
       {err && <div className="mb-3"><Alert kind="error">{err}</Alert></div>}
       {visibleCapabilities.length === 0 ? (
         <p className="mb-4 text-sm text-slate-500">No capabilities yet.</p>
       ) : (
-        <ul className="mb-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
+        <ul className="mb-4 divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white/70">
           {visibleCapabilities.map((c) => (
             <li key={c.id} className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -221,7 +221,7 @@ function CapabilitiesCard({ workshopId, capabilities, onChanged }: { workshopId:
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <form onSubmit={add} className="grid gap-3 rounded-2xl border border-orange/10 bg-app/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Category" htmlFor="cap-cat"><Select id="cap-cat" value={v.product_category} onChange={(e) => setV({ ...v, product_category: e.target.value as Enums['product_category'] })}>{CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</Select></Field>
         <Field label="Service" htmlFor="cap-svc"><Select id="cap-svc" value={v.service} onChange={(e) => setV({ ...v, service: e.target.value as Enums['service_type'] })}><option value="production">Production</option><option value="repair">Repair</option></Select></Field>
         <Field label="Capacity (units/week)" htmlFor="cap-capacity"><Input id="cap-capacity" type="number" min={1} required value={v.weekly_capacity_units} onChange={(e) => setV({ ...v, weekly_capacity_units: e.target.value })} /></Field>
@@ -353,19 +353,19 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
     <>
     <Card>
       <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-ink"><Boxes className="h-5 w-5 text-action" aria-hidden /> Material inventory</h2>
-      <p className="mb-4 text-sm text-slate-600">Recovered materials are reusable stock you already hold. Reserved quantities are held for accepted orders.{furnitureFeatureEnabled && ' Recovered wood is not considered suitable for furniture structure unless you confirm it.'}</p>
+      <p className="mb-4 text-sm text-slate-600">Recovered materials are stock you already hold; reserved quantities belong to accepted orders.{furnitureFeatureEnabled && ' Confirm recovered wood is structurally suitable before listing it for furniture.'}</p>
       {err && <div className="mb-3"><Alert kind="error">{err}</Alert></div>}
       {materials.length === 0 ? (
         <EmptyState icon={<Boxes className="h-6 w-6" />} title="No materials yet" description="Add the materials you hold so the matching engine can verify stock." />
       ) : (
-        <div className="mb-4 overflow-x-auto rounded-lg border border-slate-200">
+        <div className="mb-4 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/80">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-slate-600">
+            <thead className="bg-app text-left text-slate-700">
               <tr><th className="p-2">Material</th><th className="p-2">Condition</th><th className="p-2">Grade</th><th className="p-2 text-right">Available</th><th className="p-2 text-right">Reserved</th><th className="p-2">Suitable for</th><th className="p-2" /></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {materials.map((m) => (
-                <tr key={m.id}>
+                <tr key={m.id} className="transition-colors hover:bg-mint/20">
                   <td className="p-2"><p className="font-medium text-ink">{m.name}</p><p className="text-xs text-slate-500">{m.material_type}{m.colour && ` · ${m.colour}`}</p></td>
                   <td className="p-2"><Badge tone={m.condition === 'recovered' ? 'green' : 'neutral'}>{m.condition}</Badge></td>
                   <td className="p-2">{m.quality_grade}</td>
@@ -384,8 +384,8 @@ function MaterialsCard({ workshopId, materials, onChanged }: { workshopId: strin
           </table>
         </div>
       )}
-      <form onSubmit={save} className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <p className="font-medium text-ink sm:col-span-2 lg:col-span-4">{editing ? 'Edit material' : 'Add material'}</p>
+      <form onSubmit={save} className="grid gap-3 rounded-2xl border border-orange/10 bg-app/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <p className="font-extrabold text-forest sm:col-span-2 lg:col-span-4">{editing ? 'Edit material' : 'Add material'}</p>
         <Field label="Name" htmlFor="mat-name"><Input id="mat-name" required minLength={2} maxLength={120} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="e.g. Canvas offcuts" /></Field>
         <Field label="Material type" htmlFor="mat-type" hint="Use the same type for new/recovered equivalents, e.g. timber"><Input id="mat-type" required value={v.material_type} onChange={(e) => setV({ ...v, material_type: e.target.value })} /></Field>
         <Field label="Condition" htmlFor="mat-cond"><Select id="mat-cond" value={v.condition} onChange={(e) => setV({ ...v, condition: e.target.value as Enums['material_condition'] })}><option value="recovered">Recovered</option><option value="new">New</option></Select></Field>

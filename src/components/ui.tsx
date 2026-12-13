@@ -7,10 +7,10 @@ export function cx(...classes: Array<string | false | null | undefined>): string
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 const variants: Record<Variant, string> = {
-  primary: 'bg-action text-white shadow-sm hover:bg-action-dark hover:shadow disabled:bg-slate-300',
-  secondary: 'border border-slate-300 bg-white text-ink hover:bg-slate-50 disabled:text-slate-400',
-  ghost: 'text-forest hover:bg-mint disabled:text-slate-400',
-  danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:text-slate-400',
+  primary: 'bg-action text-white shadow-[0_5px_14px_-7px_rgba(174,58,8,0.75)] hover:bg-action-dark hover:shadow-md disabled:bg-slate-200 disabled:text-slate-700 disabled:shadow-none',
+  secondary: 'border border-leaf/35 bg-white/90 text-forest hover:border-leaf/60 hover:bg-mint/50 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600',
+  ghost: 'text-forest hover:bg-mint/70 disabled:text-slate-600',
+  danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600',
 }
 
 export function Button({
@@ -26,7 +26,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all disabled:cursor-not-allowed',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-extrabold transition-all disabled:cursor-not-allowed',
         variants[variant],
         className,
       )}
@@ -38,15 +38,15 @@ export function Button({
 }
 
 export function Card({ children, className, ...rest }: HTMLAttributes<HTMLElement>) {
-  return <section {...rest} className={cx('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)}>{children}</section>
+  return <section {...rest} className={cx('rounded-2xl border border-white/90 bg-white/90 p-4 shadow-[0_10px_28px_-24px_rgba(53,61,37,0.55)] ring-1 ring-forest/[0.035] sm:p-5', className)}>{children}</section>
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
+        <h1 className="text-2xl font-extrabold tracking-tight text-forest sm:text-[1.75rem]">{title}</h1>
+        {description && <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -56,7 +56,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string; children: ReactNode; htmlFor: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+      <label htmlFor={htmlFor} className="text-sm font-bold text-ink">
         {label}
       </label>
       {children}
@@ -67,7 +67,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 }
 
 const inputBase =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-slate-500 focus:border-leaf focus:outline-none focus:ring-2 focus:ring-mint disabled:bg-slate-100'
+  'w-full rounded-xl border border-slate-300/90 bg-white/90 px-3 py-2.5 text-sm text-ink placeholder:text-slate-500 focus:border-leaf focus:outline-none focus:ring-2 focus:ring-mint disabled:bg-slate-100'
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputBase, props.className)} />
@@ -81,27 +81,27 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 type Tone = 'neutral' | 'green' | 'amber' | 'red' | 'blue'
 const tones: Record<Tone, string> = {
-  neutral: 'bg-slate-100 text-slate-700',
-  green: 'bg-mint text-forest',
-  amber: 'bg-amber-100 text-amber-800',
-  red: 'bg-red-100 text-red-800',
-  blue: 'bg-sky-100 text-sky-800',
+  neutral: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-300/50',
+  green: 'bg-mint text-forest ring-1 ring-inset ring-leaf/20',
+  amber: 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-300/50',
+  red: 'bg-red-100 text-red-800 ring-1 ring-inset ring-red-200/70',
+  blue: 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-200/70',
 }
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', tones[tone])}>{children}</span>
+  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold', tones[tone])}>{children}</span>
 }
 
 type AlertKind = 'error' | 'success' | 'info' | 'offline'
 export function Alert({ kind = 'info', title, children }: { kind?: AlertKind; title?: string; children?: ReactNode }) {
   const styles: Record<AlertKind, string> = {
     error: 'border-red-200 bg-red-50 text-red-800',
-    success: 'border-green-200 bg-mint text-forest',
-    info: 'border-sky-200 bg-sky-50 text-sky-900',
-    offline: 'border-amber-200 bg-amber-50 text-amber-900',
+    success: 'border-leaf/25 bg-mint/70 text-forest',
+    info: 'border-sky-200 bg-sky-50 text-sky-950',
+    offline: 'border-amber-300 bg-amber-50 text-amber-950',
   }
   const Icon = { error: AlertCircle, success: CheckCircle2, info: Info, offline: WifiOff }[kind]
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={cx('flex gap-3 rounded-lg border p-3 text-sm', styles[kind])}>
+    <div role={kind === 'error' ? 'alert' : 'status'} className={cx('flex gap-3 rounded-2xl border p-3 text-sm', styles[kind])}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <div>
         {title && <p className="font-semibold">{title}</p>}
@@ -122,9 +122,9 @@ export function Spinner({ label = 'Loading…' }: { label?: string }) {
 
 export function EmptyState({ icon, title, description, action }: { icon: ReactNode; title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
-      <div className="mb-3 rounded-full bg-mint p-3 text-forest">{icon}</div>
-      <p className="font-semibold text-ink">{title}</p>
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-leaf/30 bg-white/75 px-6 py-10 text-center">
+      <div className="mb-3 rounded-2xl bg-mint p-3 text-forest">{icon}</div>
+      <p className="font-extrabold text-forest">{title}</p>
       {description && <p className="mt-1 max-w-md text-sm text-slate-600">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
