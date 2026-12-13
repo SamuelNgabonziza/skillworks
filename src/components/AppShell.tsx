@@ -90,7 +90,7 @@ export function AppShell() {
         </button>
       </header>
       {open && (
-        <div className="fixed inset-x-0 top-[57px] z-10 flex flex-col gap-4 border-b border-slate-200 bg-app p-4 shadow-lg lg:hidden">
+        <div className="fixed inset-x-0 top-[57px] z-10 flex max-h-[calc(100dvh-57px)] flex-col gap-4 overflow-y-auto border-b border-slate-200 bg-app p-4 shadow-lg lg:hidden">
           {links}
           {userBlock}
         </div>
