@@ -35,6 +35,15 @@ export async function invokeFunction<T>(name: string, body: Record<string, unkno
   return data as T
 }
 
+/** Best-effort: re-evaluates the provider's workshop against open requests after a workshop, skill or stock change. */
+export async function refreshWorkshopMatches(): Promise<void> {
+  try {
+    await invokeFunction('rematch-workshop', {})
+  } catch (err) {
+    console.warn('Could not refresh workshop matches', err)
+  }
+}
+
 export async function displayNames(ids: string[]): Promise<Record<string, string>> {
   const unique = [...new Set(ids.filter(Boolean))]
   if (unique.length === 0) return {}

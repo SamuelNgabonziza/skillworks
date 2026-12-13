@@ -1,5 +1,6 @@
 // Runs the deterministic matching engine for a customer's open request and stores the results.
-import { ENGINE_VERSION, matchRequest, type MatchWorkshop } from '../_shared/matching.ts'
+import { ENGINE_VERSION, matchRequest } from '../_shared/matching.ts'
+import { CAPABILITY_COLUMNS, MATERIAL_COLUMNS, WORKSHOP_COLUMNS, saveMatchRows, toMatchRows, toMatchWorkshops } from '../_shared/match-store.ts'
 import { authenticate, corsHeaders, json, readRequestId, todayIso } from '../_shared/http.ts'
 
 Deno.serve(async (req) => {
@@ -15,43 +16,23 @@ Deno.serve(async (req) => {
   if (request.status !== 'open') return json({ error: 'Confirm the request before matching' }, 409)
 
   const [workshops, capabilities, materials] = await Promise.all([
-    auth.admin.from('workshops').select('id, name, location_district, offers_delivery, is_accepting_orders'),
-    auth.admin.from('workshop_capabilities').select('workshop_id, product_category, service, weekly_capacity_units, min_lead_time_days, material_per_unit, material_unit, specialties, max_length_cm, max_width_cm, max_height_cm'),
-    auth.admin.from('materials').select('id, workshop_id, name, material_type, condition, unit, quantity_available, quantity_reserved, quality_grade, suitable_for, structural_suitable'),
+    auth.admin.from('workshops').select(WORKSHOP_COLUMNS),
+    auth.admin.from('workshop_capabilities').select(CAPABILITY_COLUMNS),
+    auth.admin.from('materials').select(MATERIAL_COLUMNS),
   ])
   const failed = workshops.error ?? capabilities.error ?? materials.error
   if (failed) return json({ error: 'Could not load workshop data' }, 500)
 
-  const input: MatchWorkshop[] = workshops.data.map((w) => ({
-    ...w,
-    capabilities: capabilities.data
-      .filter((c) => c.workshop_id === w.id)
-      .map((c) => ({ ...c, material_per_unit: c.material_per_unit === null ? null : Number(c.material_per_unit) })),
-    materials: materials.data
-      .filter((m) => m.workshop_id === w.id)
-      .map((m) => ({ ...m, quantity_available: Number(m.quantity_available), quantity_reserved: Number(m.quantity_reserved) })),
-  }))
+  const input = toMatchWorkshops(workshops.data, capabilities.data, materials.data)
 
   const results = matchRequest(
     { ...request, quantity: request.quantity, required_materials: request.required_materials ?? [] },
     input,
     todayIso(),
   )
-  const rows = results.map((r) => ({
-    request_id: requestId,
-    workshop_id: r.workshop_id,
-    route: r.route,
-    eligible: r.eligible,
-    score: r.score,
-    score_components: r.score_components,
-    material_summary: r.material_summary,
-    reasons: r.reasons,
-    exclusion_reasons: r.exclusion_reasons,
-    engine_version: ENGINE_VERSION,
-    computed_at: new Date().toISOString(),
-  }))
+  const rows = toMatchRows(requestId, results)
   if (rows.length) {
-    const { error } = await auth.admin.from('request_matches').upsert(rows, { onConflict: 'request_id,workshop_id,route' })
+    const { error } = await saveMatchRows(auth.admin, rows)
     if (error) return json({ error: 'Could not save matches' }, 500)
   }
   // Remove options no longer evaluated (e.g. after a preference change).
