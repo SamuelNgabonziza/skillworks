@@ -23,7 +23,7 @@ async function registerConfirmed(page: Page, role: 'customer' | 'artisan', name:
   if (process.env.E2E_LIVE_USERS_FILE) appendFileSync(process.env.E2E_LIVE_USERS_FILE, `${user.id}\n`)
   await page.goto('/signin')
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(welcomeHeading(page, name)).toBeVisible()
 }
@@ -33,7 +33,7 @@ export async function register(page: Page, role: 'customer' | 'artisan', name: s
   await page.goto(`/register?role=${role}`)
   await page.getByLabel('Full name').fill(name)
   await page.getByLabel('Email').fill(`e2e-${role}-${unique()}@example.test`)
-  await page.getByLabel('Password').fill('E2e-password-123')
+  await page.getByLabel('Password', { exact: true }).fill('E2e-password-123')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(welcomeHeading(page, name)).toBeVisible()
 }
