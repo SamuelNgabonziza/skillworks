@@ -45,6 +45,15 @@ Deno.serve(async (req) => {
     const { error } = await saveMatchRows(auth.admin, rows)
     if (error) return json({ error: 'Could not save matches' }, 500)
   }
+  // A customer edit during this run clears the request's matches; drop rows computed from the old requirements.
+  const readAt = new Map(requests.data.map((r) => [r.id as string, r.updated_at as string]))
+  const written = [...new Set(rows.map((r) => r.request_id))]
+  for (let i = 0; i < written.length; i += 100) {
+    const { data: current, error } = await auth.admin.from('requests').select('id, status, updated_at').in('id', written.slice(i, i + 100))
+    if (error) return json({ error: 'Could not verify matches' }, 500)
+    const edited = current.filter((r) => r.status === 'open' && r.updated_at !== readAt.get(r.id)).map((r) => r.id)
+    if (edited.length) await auth.admin.from('request_matches').delete().eq('workshop_id', workshop.id).in('request_id', edited)
+  }
   const openIds = new Set(requests.data.map((r) => r.id))
   const stale = existing.data
     .filter((m) => openIds.has(m.request_id) && !quotedIds.has(m.request_id) && !evaluated.has(`${m.request_id}:${m.route}`))
