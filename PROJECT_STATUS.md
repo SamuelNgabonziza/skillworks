@@ -31,8 +31,10 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
   transaction (desktop + Pixel 7), live Gemini extraction (desktop + Pixel 7), AI-failure fallback, role guard.
   The 14 temporary accounts were removed with `scripts/cleanup-live-e2e.ts`; production counts were unchanged
   (6 users, 5 requests, 2 workshops, 1 order, 1 impact record, 0 reserved stock).
-- Not verified: real confirmation-email delivery. Hosted Auth currently auto-confirms sign-ups and has no custom SMTP,
-  so confirmation emails are not sent; re-enabling confirmation needs an owner-provided SMTP sender.
+- Email confirmation is intentionally off on hosted Auth (owner decision), so new accounts sign in immediately.
+  No custom SMTP is configured, so hosted password-reset emails reach only Supabase team addresses (about 2/hour);
+  connecting an owner-provided SMTP sender makes recovery work for all users. Also: the landscape mobile menu now
+  scrolls so Sign out stays reachable (review finding, verified at 740×320 for both roles).
 - Matching: open requests reach only workshops with an eligible match. The hidden clothing-repair request has no
   workshop offering `clothing/repair` (configuration, not an engine defect). Matching runs when a request is
   confirmed or reopened, so capability/stock added later is not applied to older open requests.
