@@ -1,6 +1,6 @@
 # SkillWorks — Project Status
 
-Production: `main` at `38edc07` (PRs #8–#11, 2026-12-13) · https://skillworksfortisa.vercel.app/
+Production: `main` at `a25e4dd` (PRs #6–#12, 2026-12-13) · https://skillworksfortisa.vercel.app/
 Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
 
 ## Milestones
@@ -15,6 +15,18 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
 | G. Final engineering verification | Local DB + furniture verification, defect fixes, bag + furniture browser E2E, Gemini/Vercel review | ✅ local; hosted changes await owner approval |
 | H. Final visual enhancement | Brighter natural palette, reusable UI styling, refreshed landing and consistent customer/provider shell | ✅ verified 2026-12-13 (see Release verification below); merged via reviewed PR #6 |
+| I. Reference texture refinement | Layered organic horizon, richer supported-category accents, detailed leaf decoration and forest-green hero action | ✅ implemented and locally verified; production update pending approval |
+
+## Reference texture follow-up (2026-12-14)
+- Refined the existing landing page with a layered green/terracotta horizon and subtle timber grain, more detailed leaf
+  accents, a hand-drawn headline stroke, a forest-green primary action, and differentiated overlays for existing
+  category photography.
+- Kept the five current categories, their existing routes, the furniture feature gate, licensed workshop photos,
+  sustainability wording and all business logic unchanged. The landscape and leaf art are decorative, not impact claims.
+- Verification: 63 unit tests, typecheck, lint, production build with furniture enabled, and desktop/mobile landing E2E
+  passed. Local visual checks at 390, 1280, 1360 and 1440px found no horizontal overflow; all five categories and
+  local images rendered, Nunito loaded, and the leaf decoration stays clear of the main heading.
+- Changes are local on `feature/landing-reference-textures`; they have not been committed, pushed, merged or deployed.
 
 ## Production hardening release (2026-12-13, owner-approved)
 - Merged: #8 password show/hide (`5fa0c18`), #9 automatic re-matching (`e32e092`), #10 Gemini time budget and

@@ -13,7 +13,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { BrandLeaves } from '../components/BrandLeaves.tsx'
+import { BrandHorizon, BrandLeaves } from '../components/BrandLeaves.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { furnitureFeatureEnabled } from '../config/features.ts'
 import { newRequestPath, registrationPath } from '../utils/navigation.ts'
@@ -24,6 +24,7 @@ type CategoryCard = {
   image: string
   alt: string
   action: string | null
+  overlay: string
   extraImage?: string
 }
 
@@ -34,6 +35,7 @@ const categories: CategoryCard[] = [
     image: '/images/timber-carpentry.webp',
     alt: 'A carpenter working timber at an outdoor workshop in Uganda',
     action: furnitureFeatureEnabled ? newRequestPath('production', 'furniture') : null,
+    overlay: 'from-[#17491f]/95 via-[#315b24]/65 to-transparent',
     extraImage: '/images/furniture-chair.webp',
   },
   {
@@ -42,6 +44,7 @@ const categories: CategoryCard[] = [
     image: '/images/bag-making.webp',
     alt: 'A tailor stitching a leather bag on a sewing machine',
     action: newRequestPath('production', 'bags'),
+    overlay: 'from-[#c84b0e]/95 via-[#a84b20]/75 to-transparent',
   },
   {
     title: 'Clothing',
@@ -49,6 +52,7 @@ const categories: CategoryCard[] = [
     image: '/images/tailoring-uganda.webp',
     alt: 'A woman sewing clothes outside her home in Uganda',
     action: newRequestPath('production', 'clothing'),
+    overlay: 'from-[#705032]/95 via-[#765335]/65 to-transparent',
   },
   {
     title: 'Accessories',
@@ -56,6 +60,7 @@ const categories: CategoryCard[] = [
     image: '/images/woven-bag.webp',
     alt: 'A colorful woven fabric bag',
     action: newRequestPath('production', 'accessories'),
+    overlay: 'from-[#765020]/95 via-[#856027]/65 to-transparent',
   },
   {
     title: 'Home textiles',
@@ -63,6 +68,7 @@ const categories: CategoryCard[] = [
     image: '/images/tailor-workshop.webp',
     alt: 'A tailor sewing fabric in his workshop',
     action: newRequestPath('production', 'home_textiles'),
+    overlay: 'from-[#315c2b]/95 via-[#466a2c]/65 to-transparent',
   },
 ]
 
@@ -123,11 +129,13 @@ export function Landing() {
       <main>
         <section className="relative isolate overflow-hidden">
           <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#fffaf0] via-app to-[#f6eedc]" />
-          <BrandLeaves className="absolute -left-8 top-5 -z-10 hidden h-36 w-36 text-leaf/35 lg:block" />
+          <BrandLeaves className="absolute -left-20 top-3 -z-10 hidden h-36 w-36 text-[#5b941c]/85 min-[1360px]:block" />
+          <BrandLeaves className="absolute -right-14 top-[48%] -z-10 hidden h-28 w-28 rotate-12 text-[#72a923]/80 xl:block" />
           <div className="absolute -bottom-14 -left-12 -z-10 h-40 w-72 rounded-[50%] bg-mint/65 blur-2xl" aria-hidden />
           <div className="absolute -bottom-20 right-[30%] -z-10 h-36 w-72 rounded-[50%] bg-orange/10 blur-2xl" aria-hidden />
+          <BrandHorizon className="absolute inset-x-0 bottom-0 -z-10 h-14 w-full sm:h-16 lg:h-20" />
 
-          <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-8 lg:py-12">
+          <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-18 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-8 lg:pt-12 lg:pb-24">
             <div className="relative">
               <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-leaf/25 bg-mint px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-forest">
                 <Leaf className="h-4 w-4" aria-hidden /> Repair. Reuse. Make with care.
@@ -135,7 +143,9 @@ export function Landing() {
               <h1 className="max-w-xl text-[2.75rem] font-extrabold leading-[1.02] tracking-tight text-forest sm:text-5xl lg:text-[3.75rem]">
                 Give things a longer life.
               </h1>
-              <span className="mt-2 block h-1.5 w-24 rounded-full bg-action sm:w-32" aria-hidden />
+              <svg className="mt-1 h-3 w-28 sm:w-36" viewBox="0 0 144 14" fill="none" aria-hidden="true">
+                <path d="M4 10C38 3 87 2 137 8" stroke="#c84b0e" strokeWidth="5" strokeLinecap="round" />
+              </svg>
               <p className="mt-4 max-w-xl text-base leading-7 text-slate-700">
                 Find local skills for repairs and useful new work. Furniture restoration and responsible timber use lead our conservation focus; bags, clothing, accessories and textiles belong here too.
               </p>
@@ -143,7 +153,7 @@ export function Landing() {
                 <p className="mt-2 text-sm font-bold text-slate-600">Furniture tools are being prepared. Other supported requests are available now.</p>
               )}
               <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                <Link to={registrationPath('customer', newRequestPath('production'))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-action px-5 py-3 text-sm font-extrabold text-white shadow-[0_7px_18px_-9px_rgba(174,58,8,0.8)] transition hover:bg-action-dark">
+                <Link to={registrationPath('customer', newRequestPath('production'))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#4f9415] to-forest px-5 py-3 text-sm font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(23,73,31,0.8)] transition hover:brightness-110">
                   Make something <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
                 <Link to={registrationPath('customer', newRequestPath('repair'))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-forest/30 bg-white/75 px-5 py-3 text-sm font-extrabold text-forest transition hover:border-leaf hover:bg-mint/60">
@@ -186,7 +196,7 @@ export function Landing() {
                 const content = (
                   <>
                     <img src={category.image} alt={category.alt} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
-                    <span className="absolute inset-0 bg-gradient-to-t from-forest/95 via-forest/45 to-transparent" aria-hidden />
+                    <span className={`absolute inset-0 bg-gradient-to-r ${category.overlay}`} aria-hidden />
                     {category.extraImage && (
                       <img src={category.extraImage} alt="A wooden chair" className="absolute right-3 top-3 h-12 w-14 rounded-xl border-2 border-white/90 object-cover shadow-md sm:h-14 sm:w-16" loading="lazy" decoding="async" />
                     )}

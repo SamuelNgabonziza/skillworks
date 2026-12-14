@@ -1,7 +1,7 @@
 # SkillWorks — UI Guidelines
 
-- Premium, accessible nature palette in `src/index.css` (`@theme`): forest `#24452A`, leaf `#668C47`, sage `#DCE7CC`,
-  warm cream `#F5F3EB`, timber `#927457`, dark readable text and warm neutral surfaces.
+- Premium, accessible nature palette in `src/index.css` (`@theme`): forest `#17491f`, leaf `#78a936`, warm orange
+  `#c84b0e`, mint `#e6edc7`, warm cream `#fff7ec`, timber `#8a6343`, dark readable text and neutral surfaces.
 - Font: locally bundled Nunito Variable (`@fontsource-variable/nunito`, SIL OFL 1.1); the Latin and Latin Extended
   subsets are used, with the license retained at `public/fonts/Nunito-OFL.txt`.
 - Icons: Lucide plus the inline SkillWorks circular-leaf mark. Photography is local, licensed and optimized; do not
@@ -9,7 +9,9 @@
 - Layout: desktop sidebar (`lg+`), mobile sticky top bar with collapsible menu; content max-width 6xl; stacked cards on mobile.
 - Every data view has loading (`Spinner`), empty (`EmptyState`), error/success/offline (`Alert`) states.
 - Primitives live in `src/components/ui.tsx` (Button, Card, PageHeader, Field, Input, Textarea, Select, Badge, Alert, Spinner, EmptyState). Reuse them.
-- No fake statistics, no decorative gradients or heavy animation. Estimates are labelled; missing data shows "Unavailable".
+- No fake statistics or heavy animation. Restrained organic gradients, leaf details and natural material textures may
+  support the brand, but are decorative only and never imply measured environmental outcomes. Estimates are labelled;
+  missing data shows "Unavailable".
 - Accessibility: labelled inputs, visible focus ring, `role="alert"` for errors, 40px minimum touch targets.
 
 ## Refinement 03A — global design system and landing page
