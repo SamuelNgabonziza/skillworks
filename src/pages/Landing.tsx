@@ -133,9 +133,9 @@ export function Landing() {
           <BrandLeaves className="absolute -right-14 top-[48%] -z-10 hidden h-28 w-28 rotate-12 text-[#72a923]/80 xl:block" />
           <div className="absolute -bottom-14 -left-12 -z-10 h-40 w-72 rounded-[50%] bg-mint/65 blur-2xl" aria-hidden />
           <div className="absolute -bottom-20 right-[30%] -z-10 h-36 w-72 rounded-[50%] bg-orange/10 blur-2xl" aria-hidden />
-          <BrandHorizon className="absolute inset-x-0 bottom-0 -z-10 h-14 w-full sm:h-16 lg:h-20" />
+          <BrandHorizon className="absolute inset-x-0 bottom-0 -z-10 h-20 w-full sm:h-24 lg:h-28" />
 
-          <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-18 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-8 lg:pt-12 lg:pb-24">
+          <div className="mx-auto grid max-w-7xl items-center gap-5 px-4 pt-4 pb-3 sm:px-6 sm:gap-6 sm:pt-5 sm:pb-4 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-8 lg:pt-4 lg:pb-6">
             <div className="relative">
               <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-leaf/25 bg-mint px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-forest">
                 <Leaf className="h-4 w-4" aria-hidden /> Repair. Reuse. Make with care.
@@ -170,7 +170,7 @@ export function Landing() {
               <img
                 src="/images/furniture-workshop.webp"
                 alt="A young carpenter measuring timber in a Ugandan workshop"
-                className="aspect-[1.28] w-full rounded-[1.45rem] object-cover object-[42%_center] sm:aspect-[1.55] sm:rounded-[1.5rem]"
+                className="aspect-[1.5] w-full rounded-[1.45rem] object-cover object-[42%_center] sm:aspect-[1.55] sm:rounded-[1.5rem]"
                 fetchPriority="high"
                 width="1400"
                 height="900"
