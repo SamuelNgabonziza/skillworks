@@ -1,6 +1,6 @@
 # SkillWorks — Project Status
 
-Production: `main` at `a25e4dd` (PRs #6–#12, 2026-12-13) · https://skillworksfortisa.vercel.app/
+Production: `main` at `23f59ec` (PRs #6–#13, 2026-12-14) · https://skillworksfortisa.vercel.app/
 Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
 
 ## Milestones
@@ -15,7 +15,8 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 | F. Refinement 03B.1 + consolidated handover | Customer dashboard, request review, quotation comparison and transaction interaction refinement | ✅ implemented locally; checks and owner handover documented below |
 | G. Final engineering verification | Local DB + furniture verification, defect fixes, bag + furniture browser E2E, Gemini/Vercel review | ✅ local; hosted changes await owner approval |
 | H. Final visual enhancement | Brighter natural palette, reusable UI styling, refreshed landing and consistent customer/provider shell | ✅ verified 2026-12-13 (see Release verification below); merged via reviewed PR #6 |
-| I. Reference texture refinement | Layered organic horizon, richer supported-category accents, detailed leaf decoration and forest-green hero action | ✅ implemented and locally verified; production update pending approval |
+| I. Reference texture refinement | Layered organic horizon, richer supported-category accents, detailed leaf decoration and forest-green hero action | ✅ merged via PR #13 and deployed |
+| J. Compact landing hero | Reduce header-to-hero whitespace, raise the textured horizon behind the workshop image and surface category cards sooner | ✅ implemented and verified locally on `feature/compact-hero-layout` |
 
 ## Reference texture follow-up (2026-12-14)
 - Refined the existing landing page with a layered green/terracotta horizon and subtle timber grain, more detailed leaf
@@ -26,7 +27,18 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 - Verification: 63 unit tests, typecheck, lint, production build with furniture enabled, and desktop/mobile landing E2E
   passed. Local visual checks at 390, 1280, 1360 and 1440px found no horizontal overflow; all five categories and
   local images rendered, Nunito loaded, and the leaf decoration stays clear of the main heading.
-- Changes are local on `feature/landing-reference-textures`; they have not been committed, pushed, merged or deployed.
+- Merged via PR #13 (merge commit `23f59ec`) and deployed to the official production site.
+
+## Compact hero follow-up (2026-12-14)
+- Reduces top/bottom hero padding so the main content starts closer to navigation and the supported-category section
+  enters the first viewport sooner. The layered horizon is taller and rises behind the workshop photo.
+- Responsive layout verified at 1440×900 and 390×900: no horizontal overflow; the category heading is visible at both
+  viewport sizes, with the horizon overlapping the photo by 35px on desktop and 30px on mobile.
+- Existing categories, routes, furniture gating, images and business logic remain unchanged.
+- Verification: 63 unit tests, lint, typecheck, production build with furniture enabled, and desktop/mobile landing E2E
+  passed. The updated layout was also visually inspected at desktop and mobile sizes.
+- Pushed to `feature/compact-hero-layout` as `db9f42e`; production remains unchanged. A PR has not been opened because
+  the available GitHub browser session is signed out.
 
 ## Production hardening release (2026-12-13, owner-approved)
 - Merged: #8 password show/hide (`5fa0c18`), #9 automatic re-matching (`e32e092`), #10 Gemini time budget and
