@@ -253,3 +253,14 @@ npm run verify:live    # one complete transaction to completion with temporary a
 Demo account identifiers and passwords are shared privately by the project owner, not published here. The seeded
 workshop is flagged as demo data; all demo rows use the `is_demo` marker and are labelled “(demo)”. Re-run `seed:demo`
 before each live demonstration to reset the demo passwords and inventory.
+
+## Auth email (SMTP and templates)
+- Sender: a dedicated SkillWorks Gmail account with 2-Step Verification and a Google App Password.
+  Supabase → Authentication → SMTP: host `smtp.gmail.com`, port `465`, username = the Gmail address,
+  password = the app password, sender name `SkillWorks`. The credentials live only in Supabase and
+  Devin secrets, never in this repository.
+- Gmail allows about 500 emails per day; raise Auth → Rate Limits → emails per hour after connecting it.
+- Branded templates live in `supabase/templates/` (used by the local stack through `supabase/config.jsonc`).
+  Apply them to the hosted project with
+  `SUPABASE_ACCESS_TOKEN=... SUPABASE_PROJECT_REF=pnppdridnghzakkmebzw node scripts/apply-auth-email-templates.ts`.
+- Email confirmation stays off on hosted Auth by owner decision; the templates are ready if it is turned on.

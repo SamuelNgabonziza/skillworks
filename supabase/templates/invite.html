@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:0;background:#fff7ec;font-family:Nunito,'Segoe UI',Arial,sans-serif;color:#20271d;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff7ec;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e9dfd0;border-radius:16px;">
+            <tr>
+              <td style="background:#17491f;border-radius:16px 16px 0 0;padding:20px 28px;">
+                <span style="font-size:22px;font-weight:800;color:#ffffff;">SkillWorks</span>
+                <span style="display:block;font-size:13px;color:#e6edc7;">Local skills for repairs and useful new work</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <h1 style="margin:0 0 12px;font-size:20px;color:#17491f;">You're invited to SkillWorks</h1>
+                <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">You have been invited to join SkillWorks. Accept the invitation to create your account.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="background:#c84b0e;border-radius:10px;">
+                      <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">Accept invitation</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#625a50;">If the button does not work, copy this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#17491f;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+                <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#625a50;">If you were not expecting this invitation, you can ignore this email.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="border-top:1px solid #e9dfd0;padding:16px 28px;font-size:12px;color:#786e62;">
+                SkillWorks · <a href="https://skillworksfortisa.vercel.app" style="color:#17491f;">skillworksfortisa.vercel.app</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
