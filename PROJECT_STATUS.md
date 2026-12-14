@@ -37,7 +37,8 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 - Existing categories, routes, furniture gating, images and business logic remain unchanged.
 - Verification: 63 unit tests, lint, typecheck, production build with furniture enabled, and desktop/mobile landing E2E
   passed. The updated layout was also visually inspected at desktop and mobile sizes.
-- Implementation is local on `feature/compact-hero-layout`; not yet committed or deployed.
+- Pushed to `feature/compact-hero-layout` as `db9f42e`; production remains unchanged. A PR has not been opened because
+  the available GitHub browser session is signed out.
 
 ## Production hardening release (2026-12-13, owner-approved)
 - Merged: #8 password show/hide (`5fa0c18`), #9 automatic re-matching (`e32e092`), #10 Gemini time budget and
