@@ -197,11 +197,15 @@ describe('notifications', () => {
     const before = (await outbox(shop.artisan.user.id)).filter((j) => j.template === 'match_digest').length
     const { request: r2 } = await openBagRequest()
     await matchEligible(r2.id, shop.workshop.id)
+    const { request: r3 } = await openBagRequest()
+    await matchEligible(r3.id, shop.workshop.id)
+    await admin.from('request_matches').update({ eligible: false }).eq('request_id', r3.id)
     await admin.rpc('enqueue_match_digests', { p_today: tomorrow })
     await admin.rpc('enqueue_match_digests', { p_today: tomorrow })
     const digests = (await outbox(shop.artisan.user.id)).filter((j) => j.template === 'match_digest')
     expect(digests.length - before).toBe(1)
-    expect(JSON.stringify(digests.at(-1)!.payload)).toContain('20 branded reusable bags')
+    expect(JSON.stringify(digests.at(-1)!.payload)).toContain(r2.id)
+    expect(JSON.stringify(digests.at(-1)!.payload)).not.toContain(r3.id)
 
     const empty = await newUser('artisan')
     await verifyEmail(empty)

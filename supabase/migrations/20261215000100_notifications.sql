@@ -339,6 +339,10 @@ begin
     select n.user_id, jsonb_agg(jsonb_build_object('title', n.body, 'link_path', n.link_path) order by n.created_at) as items
       from public.notifications n join public.requests r on r.id = n.entity_id
      where n.type = 'new_match' and n.created_at >= v_from and n.created_at < v_to and r.status = 'open'
+       and (exists (select 1 from public.request_matches m join public.workshops w on w.id = m.workshop_id
+                     where m.request_id = r.id and m.eligible and w.owner_id = n.user_id)
+         or exists (select 1 from public.quotations q join public.workshops w on w.id = q.workshop_id
+                     where q.request_id = r.id and w.owner_id = n.user_id))
      group by n.user_id
   loop
     if public._enqueue_email(x.user_id, 'match_digest', 'email_match_digest',
