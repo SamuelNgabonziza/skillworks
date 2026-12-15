@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { appLink, renderNotificationEmail } from '../../supabase/functions/_shared/notification-email.ts'
-import { SmtpClient, buildMessage, dotStuff, isQuotaReply, type SmtpConn } from '../../supabase/functions/_shared/smtp.ts'
+import { SmtpClient, buildMessage, dotStuff, encodeWords, isQuotaReply, type SmtpConn } from '../../supabase/functions/_shared/smtp.ts'
 
 const SITE = 'https://skillworksfortisa.vercel.app'
 
@@ -34,6 +34,11 @@ describe('SMTP message and client', () => {
     expect(m).not.toMatch(/^Bcc:/m)
     expect(m).toMatch(/^Subject: =\?UTF-8\?B\?/m)
     expect(dotStuff('a\n.b')).toBe('a\r\n..b')
+    const subject = 'Confirm your email for SkillWorks notifications — ÉÉÉ'
+    const words = encodeWords(subject).split('\r\n ')
+    expect(words.length).toBeGreaterThan(1)
+    expect(words.every((w) => w.length <= 75)).toBe(true)
+    expect(words.map((w) => Buffer.from(w.slice(10, -2), 'base64').toString('utf8')).join('')).toBe(subject)
   })
 
   it('classifies quota replies', () => {

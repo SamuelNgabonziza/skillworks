@@ -129,7 +129,17 @@ export function dotStuff(message: string): string {
   return message.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..')
 }
 
-const encodeWord = (s: string) => `=?UTF-8?B?${base64(s)}?=`
+/** RFC 2047 encoded words (each at most 75 characters), folded onto continuation lines. */
+export function encodeWords(s: string): string {
+  const words: string[] = []
+  let chunk = ''
+  for (const ch of s) {
+    if (enc.encode(chunk + ch).length > 45) { words.push(chunk); chunk = '' }
+    chunk += ch
+  }
+  if (chunk || words.length === 0) words.push(chunk)
+  return words.map((w) => `=?UTF-8?B?${base64(w)}?=`).join('\r\n ')
+}
 const wrap76 = (s: string) => s.replace(/.{1,76}/g, (m) => m + '\r\n')
 
 export function base64(s: string): string {
@@ -150,9 +160,9 @@ export interface MessageParts { fromName: string; from: string; to: string; subj
 export function buildMessage(p: MessageParts): string {
   const boundary = `sw-${crypto.randomUUID()}`
   return [
-    `From: ${encodeWord(stripControl(p.fromName))} <${stripControl(p.from)}>`,
+    `From: ${encodeWords(stripControl(p.fromName))} <${stripControl(p.from)}>`,
     `To: <${stripControl(p.to)}>`,
-    `Subject: ${encodeWord(stripControl(p.subject))}`,
+    `Subject: ${encodeWords(stripControl(p.subject))}`,
     `Date: ${(p.date ?? new Date()).toUTCString()}`,
     `Message-ID: <${stripControl(p.messageId)}>`,
     'MIME-Version: 1.0',
