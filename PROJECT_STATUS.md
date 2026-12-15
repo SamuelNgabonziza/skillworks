@@ -50,7 +50,7 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
   “SkillWorks”, subject “Reset your SkillWorks password”. The link goes through hosted Auth (`type=recovery`) to
   `/reset-password`; the new password saved, the old one was rejected, the new one signed in, and reusing the link
   returned `otp_expired`.
-- Link expiry is 3600 s, matching “expires in 1 hour”.
+- Link expiry is 3600 s, matching “expires in 1 hour”. A link opened after 61 minutes was refused (`otp_expired`).
 - The delivered email renders correctly at 1200px and 375px widths.
 - Temporary accounts removed; production counts and quotation/order/material fingerprints unchanged.
 - Maintenance without Devin: `docs/DEPLOYMENT.md` → “Auth email (SMTP and templates)”.
