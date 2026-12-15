@@ -49,6 +49,11 @@ begin
     select u.email into v_email from auth.users u where u.id = j.user_id;
     if v_email is null or (j.template <> 'verify_email' and not public._notification_email_verified(j.user_id))
        or (j.template = 'verify_email' and lower(j.payload ->> 'email') <> lower(v_email))
+       -- A link that is superseded or has under an hour left is not sent; the user can request a new one.
+       or (j.template = 'verify_email' and not exists (
+             select 1 from public.notification_email_verifications v where v.user_id = j.user_id
+                and v.token_hash = encode(extensions.digest(coalesce(j.payload ->> 'token', ''), 'sha256'), 'hex')
+                and v.expires_at > now() + interval '1 hour'))
        or (j.template <> 'verify_email' and not exists (
              select 1 from public.notification_preferences p where p.user_id = j.user_id and p.email_enabled
                 and coalesce((to_jsonb(p) ->> ('email_' || j.template))::boolean, false))) then
