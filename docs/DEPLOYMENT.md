@@ -132,8 +132,10 @@ Email confirmation is currently off by owner decision. Before production testing
    change; the branded confirmation template is already applied.
 3. Auth email is sent through the owner's Gmail SMTP sender (see “Auth email” below). The SMTP password lives only in
    Supabase; never place it in Vercel, the repository or `VITE_` variables.
-4. With an approved test account, register each role, open the confirmation email, confirm, sign in, and verify the
-   correct `/app` dashboard. Then test Forgot password, open the reset email, set a new password and sign in again.
+4. With an approved test account, register each role and sign in straight away (no confirmation email is sent while
+   Confirm email is off), and verify the correct `/app` dashboard. Then test Forgot password, open the reset email,
+   set a new password and sign in again. If Confirm email is turned on later, also open the confirmation email and
+   confirm before signing in.
 5. Do not use demo credentials for public registration tests. Preserve existing demo accounts and their passwords
    for the competition; do not create or alter them through this public-auth UI change.
 
