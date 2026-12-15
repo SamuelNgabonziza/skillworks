@@ -112,7 +112,7 @@ Already applied from this branch:
 - Migrations `20261209000100` … `20261211000100` (local/remote histories match, verified 2026-12-11).
 - Edge Functions `extract-requirements` v7 and `match-request` v5 (`supabase functions deploy --remote --yes --use-api`).
 - Edge Function secrets `GEMINI_API_KEY`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` are configured.
-- Auth: email confirmation **on**; site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes the production origin, `localhost:5173` and an old Devin preview URL.
+- Auth: email confirmation **off** (owner decision); site URL `https://skillworksfortisa.vercel.app`; redirect allow-list includes the production origin, `localhost:5173` and an old Devin preview URL.
 - Confirmed demo accounts and the demo workshop (`npm run seed:demo`, see below).
 
 ### Public registration and password recovery (owner configuration required)
@@ -122,20 +122,20 @@ domains. Providers are not allow-listed. Accounts choose Customer or Service Pro
 those two roles and a client cannot change `role`, `is_admin` or `is_demo`. RLS continues to restrict private requests,
 orders, workshop records and inventory.
 
-Keep email confirmation enabled. Before production testing:
+Email confirmation is currently off by owner decision. Before production testing:
 1. In Supabase **Authentication → URL Configuration**, keep Site URL
    `https://skillworksfortisa.vercel.app` and add exact redirect URLs:
    `https://skillworksfortisa.vercel.app/signin`,
    `https://skillworksfortisa.vercel.app/reset-password`, and
    `https://skillworksfortisa.vercel.app/**`.
-2. In Supabase **Authentication → Providers → Email**, keep Confirm email enabled. Do not weaken secure email
-   confirmation for ordinary accounts.
-3. If the default Supabase sender does not deliver reliably, configure an owner-controlled SMTP provider under
-   **Authentication → SMTP Settings**. Use a verified sender domain, SPF/DKIM records recommended by the provider,
-   an approved From name/address, and the provider's SMTP host, port, username and password. Store only the SMTP
-   password in Supabase; never place it in Vercel, the repository or `VITE_` variables.
-4. With an approved test account, register each role, open the confirmation email, confirm, sign in, and verify the
-   correct `/app` dashboard. Then test Forgot password, open the reset email, set a new password and sign in again.
+2. **Authentication → Providers → Email → Confirm email** is off by owner decision. Turning it on needs no code
+   change; the branded confirmation template is already applied.
+3. Auth email is sent through the owner's Gmail SMTP sender (see “Auth email” below). The SMTP password lives only in
+   Supabase; never place it in Vercel, the repository or `VITE_` variables.
+4. With an approved test account, register each role and sign in straight away (no confirmation email is sent while
+   Confirm email is off), and verify the correct `/app` dashboard. Then test Forgot password, open the reset email,
+   set a new password and sign in again. If Confirm email is turned on later, also open the confirmation email and
+   confirm before signing in.
 5. Do not use demo credentials for public registration tests. Preserve existing demo accounts and their passwords
    for the competition; do not create or alter them through this public-auth UI change.
 
@@ -255,12 +255,43 @@ workshop is flagged as demo data; all demo rows use the `is_demo` marker and are
 before each live demonstration to reset the demo passwords and inventory.
 
 ## Auth email (SMTP and templates)
-- Sender: a dedicated SkillWorks Gmail account with 2-Step Verification and a Google App Password.
-  Supabase → Authentication → SMTP: host `smtp.gmail.com`, port `465`, username = the Gmail address,
-  password = the app password, sender name `SkillWorks`. The credentials live only in Supabase and
-  Devin secrets, never in this repository.
-- Gmail allows about 500 emails per day; raise Auth → Rate Limits → emails per hour after connecting it.
-- Branded templates live in `supabase/templates/` (used by the local stack through `supabase/config.jsonc`).
-  Apply them to the hosted project with
-  `SUPABASE_ACCESS_TOKEN=... SUPABASE_PROJECT_REF=pnppdridnghzakkmebzw node scripts/apply-auth-email-templates.ts`.
-- Email confirmation stays off on hosted Auth by owner decision; the templates are ready if it is turned on.
+Connected 2026-12-15. Everything below can be done by the owner without Devin.
+
+**Current hosted settings** (Supabase → Authentication):
+| Setting | Value |
+| --- | --- |
+| SMTP host / port | `smtp.gmail.com` / `465` (SSL) |
+| SMTP username and sender email | the dedicated SkillWorks Gmail address |
+| SMTP password | a Google App Password named `SkillWorks Supabase` (stored only in Supabase) |
+| Sender name | `SkillWorks` |
+| Rate limits → emails sent per hour | `20` (Gmail allows about 500/day; 20 × 24 = 480) |
+| Minimum interval per user | 60 s (Supabase default) |
+| Email OTP / link expiry | 3600 s, matching “expires in 1 hour” in the templates |
+| Confirm email | off (owner decision) |
+| Site URL | `https://skillworksfortisa.vercel.app`; redirect allow-list includes `https://skillworksfortisa.vercel.app/**` |
+
+**Rotate the Gmail app password** (if it leaks, or yearly):
+1. Sign in to Google as the SkillWorks Gmail account → myaccount.google.com/apppasswords.
+2. Create a new app password, then delete the old `SkillWorks Supabase` entry.
+3. Supabase → Authentication → Emails → SMTP Settings: paste the new 16 characters (no spaces) into Password, Save.
+4. Test with Forgot password on the live site. Never paste the password into chat, GitHub, Vercel or `VITE_` variables.
+
+**Change the email wording or design**:
+1. Edit `supabase/templates/<name>.html` (recovery, confirmation, magic_link, email_change, invite) and the subject in
+   both `scripts/apply-auth-email-templates.ts` and `auth.email.template` in `supabase/config.jsonc`. Keep
+   `{{ .ConfirmationURL }}` and inline styles (email clients ignore stylesheets). If you change the expiry wording, also
+   change Email OTP Expiration in Supabase.
+2. Preview locally: `supabase start`, trigger the email, and open Mailpit at http://127.0.0.1:54324.
+3. Merge through a reviewed PR, then apply to the hosted project with a Supabase personal access token
+   (supabase.com/dashboard/account/tokens):
+   `SUPABASE_ACCESS_TOKEN=... SUPABASE_PROJECT_REF=pnppdridnghzakkmebzw node scripts/apply-auth-email-templates.ts`.
+   Alternatively paste the HTML into Supabase → Authentication → Emails → Templates.
+   Hosted templates can only be changed while custom SMTP is connected (free-tier rule).
+
+**Troubleshooting**:
+- “Error sending recovery email” or nothing arrives: the app password was deleted, 2-Step Verification was turned off,
+  or Gmail's daily limit was hit. Check Supabase → Logs → Auth, then rotate the app password.
+- `email rate limit exceeded`: more than 20 emails in the hour; wait or raise the limit (stay below about 20/hour).
+- Emails in spam: ask the recipient to mark the message “Not spam”. A sender on your own domain (paid) would
+  improve deliverability later.
+- Link opens “Reset link unavailable”: the link is older than 1 hour or was already used; request a new one.

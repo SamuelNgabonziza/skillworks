@@ -1,6 +1,6 @@
 # SkillWorks — Project Status
 
-Production: `main` at `23f59ec` (PRs #6–#13, 2026-12-14) · https://skillworksfortisa.vercel.app/
+Production: `main` at `e2dc286` (PRs #6–#15, 2026-12-15) · https://skillworksfortisa.vercel.app/
 Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started · 🚧 in progress · ⛔ blocked.
 
 ## Milestones
@@ -40,6 +40,21 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
 - Pushed to `feature/compact-hero-layout` as `db9f42e`; production remains unchanged. A PR has not been opened because
   the available GitHub browser session is signed out.
 
+## Auth email: Gmail SMTP and branded templates (2026-12-15, owner-approved)
+- Hosted Auth now sends through the owner's dedicated Gmail account (`smtp.gmail.com:465`, sender `SkillWorks`).
+  The app password is stored only in Supabase and Devin secrets. Emails-per-hour limit raised from 2 to 20
+  (under Gmail's ~500/day). Email confirmation stays off; `site_url` and redirect allow-list unchanged.
+- PR #15 templates applied to hosted Auth: recovery, confirmation, magic link, email change, invite.
+- Live password recovery on https://skillworksfortisa.vercel.app with temporary accounts ✅ 14/14 checks:
+  Customer (desktop) and Service Provider (Pixel 7) each received the email in the Gmail inbox within 4 s, from
+  “SkillWorks”, subject “Reset your SkillWorks password”. The link goes through hosted Auth (`type=recovery`) to
+  `/reset-password`; the new password saved, the old one was rejected, the new one signed in, and reusing the link
+  returned `otp_expired`.
+- Link expiry is 3600 s, matching “expires in 1 hour”. A link opened after 61 minutes was refused (`otp_expired`).
+- The delivered email renders correctly at 1200px and 375px widths.
+- Temporary accounts removed; production counts and quotation/order/material fingerprints unchanged.
+- Maintenance without Devin: `docs/DEPLOYMENT.md` → “Auth email (SMTP and templates)”.
+
 ## Production hardening release (2026-12-13, owner-approved)
 - Merged: #8 password show/hide (`5fa0c18`), #9 automatic re-matching (`e32e092`), #10 Gemini time budget and
   fallback (`eb12b16`), #11 live self-registration E2E (`38edc07`). Vercel production build of `38edc07` succeeded.
@@ -60,7 +75,7 @@ Legend: ✅ automated test passed · 👁 manually verified · ⏳ not started �
   A hang moves to the fallback model, and the customer otherwise sees "temporarily unavailable" with manual entry.
 - Security advisors: all public tables have RLS. Expected warnings remain for security-definer RPCs. One platform
   event-trigger function, `rls_auto_enable`, is not from this repo. Leaked-password protection requires a paid plan.
-- Email: owner chose a dedicated Gmail SMTP sender; not connected yet (awaiting secure configuration).
+- Email: Gmail SMTP connected on 2026-12-15 (see Auth email below).
 
 ## PR #6 release verification (2026-12-13)
 - Code review: the 21 changed files are presentation-only (palette, shared primitives, layout classes, decorative
