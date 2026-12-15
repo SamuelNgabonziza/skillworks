@@ -452,6 +452,7 @@ declare
   v_email text;
 begin
   if v_user is null then raise exception 'Not signed in' using errcode = '42501'; end if;
+  perform 1 from public.notification_preferences where user_id = v_user for update; -- same lock order as resend
   select * into ver from public.notification_email_verifications where user_id = v_user for update;
   select email into v_email from auth.users where id = v_user;
   if ver.user_id is null or ver.expires_at < now() or lower(ver.email) <> lower(v_email)
