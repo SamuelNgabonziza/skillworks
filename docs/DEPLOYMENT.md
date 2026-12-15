@@ -295,3 +295,55 @@ Connected 2026-12-15. Everything below can be done by the owner without Devin.
 - Emails in spam: ask the recipient to mark the message “Not spam”. A sender on your own domain (paid) would
   improve deliverability later.
 - Link opens “Reset link unavailable”: the link is older than 1 hour or was already used; request a new one.
+
+## Notification email (business events)
+Built in PR 2 of Phase 2; **off in production** until the rollout is approved. Supabase Auth SMTP only sends Auth
+emails, so business notifications use their own worker on the same Gmail account:
+
+`business event → notifications + notification_outbox (same transaction) → pg_cron every 2 min →
+public._invoke_notification_worker() → pg_net POST → Edge Function send-notifications → Gmail smtp.gmail.com:465`
+
+**Gmail capacity plan** (one account, about 500 emails per rolling 24 h):
+| Sender | Limit | Max per day |
+| --- | --- | --- |
+| Supabase Auth (password recovery, sign-up) | Rate limits → emails sent per hour: set to `10` at rollout (now `20`) | 240 |
+| Business notifications | `platform_settings.notification_email_daily_limit` = 100 (rolling 24 h), 10 per recipient | 100 |
+| Headroom | | about 160 |
+
+Password recovery keeps priority: business email can never exceed its own cap, and the worker pauses itself for 60
+minutes when Gmail reports an authentication or quota error (`notification_email_paused_until`), leaving the rest of
+the day's capacity to Supabase Auth.
+
+**Delivery rules**: only to addresses verified through the in-app link (Auth confirmation is off); opt-outs are checked
+again at send time; retries after 2 min, 10 min, 1 h and 6 h, then `failed`; permanent SMTP errors (5xx) fail at once.
+If the connection drops after the message was handed to Gmail, the job is recorded as `sent` with
+`last_error = 'delivery unconfirmed: …'` and is never resent, so recipients do not get duplicates.
+
+**Schedules** (pg_cron, UTC expressions for Africa/Kampala times): `notifications-send` every 2 min;
+`notifications-daily` 06:00 (deadline reminders, matching digest); `notifications-weekly-impact` Monday 07:00;
+`notifications-prune` 03:30. See them with `select jobname, schedule, active from cron.job;`.
+
+**Setup (owner, at rollout)**:
+1. Edge Function secrets (Supabase → Edge Functions → Secrets): `NOTIFY_SMTP_USER` (Gmail address),
+   `NOTIFY_SMTP_PASS` (a Google app password; a separate one named `SkillWorks Notifications` can be revoked without affecting Auth email), `NOTIFY_WORKER_SECRET` (a long random
+   string, e.g. `openssl rand -hex 32`). Optional: `NOTIFY_SITE_URL` (defaults to the production site).
+2. Deploy: `supabase functions deploy send-notifications --no-verify-jwt` (the function checks `x-worker-secret`).
+3. In the SQL editor, store the worker address and the same secret in Vault:
+   `select vault.create_secret('https://pnppdridnghzakkmebzw.supabase.co/functions/v1/send-notifications', 'notification_worker_url');`
+   `select vault.create_secret('<same NOTIFY_WORKER_SECRET>', 'notification_worker_secret');`
+4. Turn on: `update public.platform_settings set notification_email_enabled = true where id;`
+
+**Emergency stop**: `update public.platform_settings set notification_email_enabled = false where id;` (in-app
+notifications continue). Clear an automatic pause with
+`update public.platform_settings set notification_email_paused_until = null, notification_email_pause_reason = null where id;`.
+
+**Monitoring** (SQL editor):
+- Last 24 h: `select status, count(*) from public.notification_outbox where created_at > now() - interval '24 hours' group by 1;`
+- Problems: `select id, template, status, attempts, last_error, created_at from public.notification_outbox where status in ('failed') or last_error is not null order by id desc limit 20;`
+- Worker calls: `select status_code, left(content, 200), created from net._http_response order by id desc limit 10;`
+
+**Local testing**: add `NOTIFY_SMTP_HOST=supabase_inbucket_skillworks`, `NOTIFY_SMTP_PORT=1025`, `NOTIFY_SMTP_TLS=false`,
+`NOTIFY_SMTP_FROM=notifications@skillworks.local`, `NOTIFY_SITE_URL=http://localhost:5173` and a `NOTIFY_WORKER_SECRET`
+to `supabase/functions/.env`, run `supabase functions serve --env-file supabase/functions/.env`, then
+`npm run test:integration`; delivered emails appear in Mailpit at http://127.0.0.1:54324. Scheduled jobs accept a
+`p_today` date, so tests simulate dates instead of waiting.

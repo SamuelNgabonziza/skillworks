@@ -466,6 +466,13 @@
     // },
   },
 
+  // The notification worker is called by pg_cron with a shared secret (x-worker-secret), not a user JWT.
+  "functions": {
+    "send-notifications": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
