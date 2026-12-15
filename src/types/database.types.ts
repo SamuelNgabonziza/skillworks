@@ -149,14 +149,14 @@ isOneToOne: true
                   ]
                 },"notification_outbox": {
                   Row: {
-                    "attempts": number,"created_at": string,"dedupe_key": string,"id": number,"last_error": string | null,"locked_at": string | null,"next_attempt_at": string,"notification_id": string | null,"payload": NonNullable<Json>,"priority": number,"sent_at": string | null,"status": string,"template": string,"user_id": string
+                    "attempts": number,"created_at": string,"data_sent_at": string | null,"dedupe_key": string,"id": number,"last_error": string | null,"locked_at": string | null,"next_attempt_at": string,"notification_id": string | null,"payload": NonNullable<Json>,"priority": number,"sent_at": string | null,"status": string,"template": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"created_at"?: string,"dedupe_key": string,"id"?: never,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"payload"?: NonNullable<Json>,"priority"?: number,"sent_at"?: string | null,"status"?: string,"template": string,"user_id": string
+                    "attempts"?: number,"created_at"?: string,"data_sent_at"?: string | null,"dedupe_key": string,"id"?: never,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"payload"?: NonNullable<Json>,"priority"?: number,"sent_at"?: string | null,"status"?: string,"template": string,"user_id": string
                   }
                   Update: {
-                    "attempts"?: number,"created_at"?: string,"dedupe_key"?: string,"id"?: never,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"payload"?: NonNullable<Json>,"priority"?: number,"sent_at"?: string | null,"status"?: string,"template"?: string,"user_id"?: string
+                    "attempts"?: number,"created_at"?: string,"data_sent_at"?: string | null,"dedupe_key"?: string,"id"?: never,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"payload"?: NonNullable<Json>,"priority"?: number,"sent_at"?: string | null,"status"?: string,"template"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -281,14 +281,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "commission_rate": number,"id": boolean,"notification_email_daily_limit": number,"notification_email_enabled": boolean,"notification_email_per_recipient_daily_limit": number,"updated_at": string
+                    "commission_rate": number,"id": boolean,"notification_email_daily_limit": number,"notification_email_enabled": boolean,"notification_email_pause_reason": string | null,"notification_email_paused_until": string | null,"notification_email_per_recipient_daily_limit": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "commission_rate"?: number,"id"?: boolean,"notification_email_daily_limit"?: number,"notification_email_enabled"?: boolean,"notification_email_per_recipient_daily_limit"?: number,"updated_at"?: string
+                    "commission_rate"?: number,"id"?: boolean,"notification_email_daily_limit"?: number,"notification_email_enabled"?: boolean,"notification_email_pause_reason"?: string | null,"notification_email_paused_until"?: string | null,"notification_email_per_recipient_daily_limit"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "commission_rate"?: number,"id"?: boolean,"notification_email_daily_limit"?: number,"notification_email_enabled"?: boolean,"notification_email_per_recipient_daily_limit"?: number,"updated_at"?: string
+                    "commission_rate"?: number,"id"?: boolean,"notification_email_daily_limit"?: number,"notification_email_enabled"?: boolean,"notification_email_pause_reason"?: string | null,"notification_email_paused_until"?: string | null,"notification_email_per_recipient_daily_limit"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -497,6 +497,9 @@ isOneToOne: true
       } },
 "_enqueue_email":
 { Args: { "p_dedupe": string,"p_not_before"?: string,"p_notification"?: string,"p_payload": Json,"p_pref": string,"p_priority"?: number,"p_template": string,"p_user": string }; Returns: boolean
+                           },
+"_invoke_notification_worker":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "_kampala_today":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -734,6 +737,9 @@ isOneToOne: true
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"mark_notification_job_data_sent":
+{ Args: { "p_id": number }; Returns: undefined
+                           },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[] }; Returns: number
                            },
@@ -762,6 +768,9 @@ isOneToOne: true
 "owns_workshop":
 { Args: { "p_workshop_id": string }; Returns: boolean
                            },
+"pause_notification_email":
+{ Args: { "p_minutes": number,"p_reason": string }; Returns: undefined
+                           },
 "prune_notifications":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -784,6 +793,9 @@ isOneToOne: true
         isOneToOne: false
         isSetofReturn: true
       } },
+"release_notification_jobs":
+{ Args: { "p_ids": (number)[] }; Returns: undefined
+                           },
 "request_notification_email_verification":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
