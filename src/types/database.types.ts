@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"impact_records": {
                   Row: {
-                    "actual_new_material_qty": number,"artisan_proceeds_ugx": number,"baseline_new_material_qty": number | null,"commission_rate": number,"commission_ugx": number,"comparable_conventional_price_ugx": number | null,"created_at": string,"customer_id": string,"customer_savings_ugx": number | null,"id": string,"is_demo": boolean,"material_breakdown": Json,"material_totals": Json,"new_material_reduction_pct": number | null,"new_material_reduction_qty": number | null,"order_id": string,"order_value_ugx": number,"product_category": Database["public"]['Enums']["product_category"] | null,"provenance": Database["public"]['Enums']["data_provenance"],"recovered_material_qty": number,"request_type": Database["public"]['Enums']["request_type"],"route": Database["public"]['Enums']["fulfilment_route"],"unit": Database["public"]['Enums']["material_unit"] | null,"workshop_id": string
+                    "actual_new_material_qty": number,"artisan_proceeds_ugx": number,"baseline_new_material_qty": number | null,"commission_rate": number,"commission_ugx": number,"comparable_conventional_price_ugx": number | null,"created_at": string,"customer_id": string,"customer_savings_ugx": number | null,"id": string,"is_demo": boolean,"material_breakdown": NonNullable<Json>,"material_totals": NonNullable<Json>,"new_material_reduction_pct": number | null,"new_material_reduction_qty": number | null,"order_id": string,"order_value_ugx": number,"product_category": Database["public"]['Enums']["product_category"] | null,"provenance": Database["public"]['Enums']["data_provenance"],"recovered_material_qty": number,"request_type": Database["public"]['Enums']["request_type"],"route": Database["public"]['Enums']["fulfilment_route"],"unit": Database["public"]['Enums']["material_unit"] | null,"workshop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actual_new_material_qty"?: number,"artisan_proceeds_ugx": number,"baseline_new_material_qty"?: number | null,"commission_rate": number,"commission_ugx": number,"comparable_conventional_price_ugx"?: number | null,"created_at"?: string,"customer_id": string,"customer_savings_ugx"?: number | null,"id"?: string,"is_demo"?: boolean,"material_breakdown"?: Json,"material_totals"?: Json,"new_material_reduction_pct"?: number | null,"new_material_reduction_qty"?: number | null,"order_id": string,"order_value_ugx": number,"product_category"?: Database["public"]['Enums']["product_category"] | null,"provenance"?: Database["public"]['Enums']["data_provenance"],"recovered_material_qty"?: number,"request_type": Database["public"]['Enums']["request_type"],"route": Database["public"]['Enums']["fulfilment_route"],"unit"?: Database["public"]['Enums']["material_unit"] | null,"workshop_id"?: string
+                    "actual_new_material_qty"?: number,"artisan_proceeds_ugx": number,"baseline_new_material_qty"?: number | null,"commission_rate": number,"commission_ugx": number,"comparable_conventional_price_ugx"?: number | null,"created_at"?: string,"customer_id": string,"customer_savings_ugx"?: number | null,"id"?: string,"is_demo"?: boolean,"material_breakdown"?: NonNullable<Json>,"material_totals"?: NonNullable<Json>,"new_material_reduction_pct"?: number | null,"new_material_reduction_qty"?: number | null,"order_id": string,"order_value_ugx": number,"product_category"?: Database["public"]['Enums']["product_category"] | null,"provenance"?: Database["public"]['Enums']["data_provenance"],"recovered_material_qty"?: number,"request_type": Database["public"]['Enums']["request_type"],"route": Database["public"]['Enums']["fulfilment_route"],"unit"?: Database["public"]['Enums']["material_unit"] | null,"workshop_id": string
                   }
                   Update: {
-                    "actual_new_material_qty"?: number,"artisan_proceeds_ugx"?: number,"baseline_new_material_qty"?: number | null,"commission_rate"?: number,"commission_ugx"?: number,"comparable_conventional_price_ugx"?: number | null,"created_at"?: string,"customer_id"?: string,"customer_savings_ugx"?: number | null,"id"?: string,"is_demo"?: boolean,"material_breakdown"?: Json,"material_totals"?: Json,"new_material_reduction_pct"?: number | null,"new_material_reduction_qty"?: number | null,"order_id"?: string,"order_value_ugx"?: number,"product_category"?: Database["public"]['Enums']["product_category"] | null,"provenance"?: Database["public"]['Enums']["data_provenance"],"recovered_material_qty"?: number,"request_type"?: Database["public"]['Enums']["request_type"],"route"?: Database["public"]['Enums']["fulfilment_route"],"unit"?: Database["public"]['Enums']["material_unit"] | null,"workshop_id"?: string
+                    "actual_new_material_qty"?: number,"artisan_proceeds_ugx"?: number,"baseline_new_material_qty"?: number | null,"commission_rate"?: number,"commission_ugx"?: number,"comparable_conventional_price_ugx"?: number | null,"created_at"?: string,"customer_id"?: string,"customer_savings_ugx"?: number | null,"id"?: string,"is_demo"?: boolean,"material_breakdown"?: NonNullable<Json>,"material_totals"?: NonNullable<Json>,"new_material_reduction_pct"?: number | null,"new_material_reduction_qty"?: number | null,"order_id"?: string,"order_value_ugx"?: number,"product_category"?: Database["public"]['Enums']["product_category"] | null,"provenance"?: Database["public"]['Enums']["data_provenance"],"recovered_material_qty"?: number,"request_type"?: Database["public"]['Enums']["request_type"],"route"?: Database["public"]['Enums']["fulfilment_route"],"unit"?: Database["public"]['Enums']["material_unit"] | null,"workshop_id"?: string
                   }
                   Relationships: [
                     {
@@ -127,6 +127,92 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification_email_verifications": {
+                  Row: {
+                    "created_at": string,"email": string,"expires_at": string,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"expires_at": string,"token_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"expires_at"?: string,"token_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_email_verifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_outbox": {
+                  Row: {
+                    "attempts": number,"created_at": string,"dedupe_key": string,"id": number,"last_error": string | null,"locked_at": string | null,"next_attempt_at": string,"notification_id": string | null,"payload": NonNullable<Json>,"priority": number,"sent_at": string | null,"status": string,"template": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"dedupe_key": string,"id"?: never,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"payload"?: NonNullable<Json>,"priority"?: number,"sent_at"?: string | null,"status"?: string,"template": string,"user_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"dedupe_key"?: string,"id"?: never,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"payload"?: NonNullable<Json>,"priority"?: number,"sent_at"?: string | null,"status"?: string,"template"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_outbox_notification_id_fkey"
+      columns: ["notification_id"]
+isOneToOne: false
+      referencedRelation: "notifications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_outbox_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_preferences": {
+                  Row: {
+                    "email_deadline_reminder": boolean,"email_enabled": boolean,"email_impact_summary": boolean,"email_match_digest": boolean,"email_new_quotation": boolean,"email_order_completed": boolean,"email_order_status": boolean,"email_quotation_accepted": boolean,"email_verified_at": string | null,"updated_at": string,"user_id": string,"verified_email": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email_deadline_reminder"?: boolean,"email_enabled"?: boolean,"email_impact_summary"?: boolean,"email_match_digest"?: boolean,"email_new_quotation"?: boolean,"email_order_completed"?: boolean,"email_order_status"?: boolean,"email_quotation_accepted"?: boolean,"email_verified_at"?: string | null,"updated_at"?: string,"user_id": string,"verified_email"?: string | null
+                  }
+                  Update: {
+                    "email_deadline_reminder"?: boolean,"email_enabled"?: boolean,"email_impact_summary"?: boolean,"email_match_digest"?: boolean,"email_new_quotation"?: boolean,"email_order_completed"?: boolean,"email_order_status"?: boolean,"email_quotation_accepted"?: boolean,"email_verified_at"?: string | null,"updated_at"?: string,"user_id"?: string,"verified_email"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_preferences_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"created_at": string,"dedupe_key": string,"entity_id": string | null,"id": string,"link_path": string | null,"read_at": string | null,"title": string,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"dedupe_key": string,"entity_id"?: string | null,"id"?: string,"link_path"?: string | null,"read_at"?: string | null,"title": string,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"dedupe_key"?: string,"entity_id"?: string | null,"id"?: string,"link_path"?: string | null,"read_at"?: string | null,"title"?: string,"type"?: Database["public"]['Enums']["notification_type"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_events": {
                   Row: {
                     "actor_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["order_status"] | null,"id": string,"note": string | null,"order_id": string,"to_status": Database["public"]['Enums']["order_status"]
@@ -195,14 +281,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "commission_rate": number,"id": boolean,"updated_at": string
+                    "commission_rate": number,"id": boolean,"notification_email_daily_limit": number,"notification_email_enabled": boolean,"notification_email_per_recipient_daily_limit": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "commission_rate"?: number,"id"?: boolean,"updated_at"?: string
+                    "commission_rate"?: number,"id"?: boolean,"notification_email_daily_limit"?: number,"notification_email_enabled"?: boolean,"notification_email_per_recipient_daily_limit"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "commission_rate"?: number,"id"?: boolean,"updated_at"?: string
+                    "commission_rate"?: number,"id"?: boolean,"notification_email_daily_limit"?: number,"notification_email_enabled"?: boolean,"notification_email_per_recipient_daily_limit"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -321,14 +407,14 @@ isOneToOne: false
                   ]
                 },"workshop_capabilities": {
                   Row: {
-                    "created_at": string,"equipment": string | null,"id": string,"material_per_unit": number | null,"material_unit": Database["public"]['Enums']["material_unit"] | null,"max_height_cm": number | null,"max_length_cm": number | null,"max_width_cm": number | null,"min_lead_time_days": number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"specialties": string[],"updated_at": string,"weekly_capacity_units": number,"workshop_id": string
+                    "created_at": string,"equipment": string | null,"id": string,"material_per_unit": number | null,"material_unit": Database["public"]['Enums']["material_unit"] | null,"max_height_cm": number | null,"max_length_cm": number | null,"max_width_cm": number | null,"min_lead_time_days": number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"specialties": (string)[],"updated_at": string,"weekly_capacity_units": number,"workshop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"material_per_unit"?: number | null,"material_unit"?: Database["public"]['Enums']["material_unit"] | null,"max_height_cm"?: number | null,"max_length_cm"?: number | null,"max_width_cm"?: number | null,"min_lead_time_days"?: number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"specialties"?: string[],"updated_at"?: string,"weekly_capacity_units": number,"workshop_id": string
+                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"material_per_unit"?: number | null,"material_unit"?: Database["public"]['Enums']["material_unit"] | null,"max_height_cm"?: number | null,"max_length_cm"?: number | null,"max_width_cm"?: number | null,"min_lead_time_days"?: number,"product_category": Database["public"]['Enums']["product_category"],"service": Database["public"]['Enums']["service_type"],"specialties"?: (string)[],"updated_at"?: string,"weekly_capacity_units": number,"workshop_id": string
                   }
                   Update: {
-                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"material_per_unit"?: number | null,"material_unit"?: Database["public"]['Enums']["material_unit"] | null,"max_height_cm"?: number | null,"max_length_cm"?: number | null,"max_width_cm"?: number | null,"min_lead_time_days"?: number,"product_category"?: Database["public"]['Enums']["product_category"],"service"?: Database["public"]['Enums']["service_type"],"specialties"?: string[],"updated_at"?: string,"weekly_capacity_units"?: number,"workshop_id"?: string
+                    "created_at"?: string,"equipment"?: string | null,"id"?: string,"material_per_unit"?: number | null,"material_unit"?: Database["public"]['Enums']["material_unit"] | null,"max_height_cm"?: number | null,"max_length_cm"?: number | null,"max_width_cm"?: number | null,"min_lead_time_days"?: number,"product_category"?: Database["public"]['Enums']["product_category"],"service"?: Database["public"]['Enums']["service_type"],"specialties"?: (string)[],"updated_at"?: string,"weekly_capacity_units"?: number,"workshop_id"?: string
                   }
                   Relationships: [
                     {
@@ -409,6 +495,18 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"_enqueue_email":
+{ Args: { "p_dedupe": string,"p_not_before"?: string,"p_notification"?: string,"p_payload": Json,"p_pref": string,"p_priority"?: number,"p_template": string,"p_user": string }; Returns: boolean
+                           },
+"_kampala_today":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"_notification_email_verified":
+{ Args: { "p_user": string }; Returns: boolean
+                           },
+"_notify":
+{ Args: { "p_body": string,"p_dedupe": string,"p_email_pref"?: string,"p_email_template"?: string,"p_entity": string,"p_link": string,"p_title": string,"p_type": Database["public"]['Enums']["notification_type"],"p_user": string }; Returns: string
+                           },
 "_order_reservations":
 { Args: { "p_order": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: {
               "material_id": string,"quantity": number
@@ -532,6 +630,17 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"claim_notification_jobs":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,"id": number,"payload": Json,"recipient": string,"template": string
+            }[]
+                           },
+"complete_notification_job":
+{ Args: { "p_error"?: string,"p_id": number,"p_ok": boolean,"p_permanent"?: boolean }; Returns: undefined
+                           },
+"confirm_notification_email":
+{ Args: { "p_token": string }; Returns: boolean
+                           },
 "confirm_order_completion":
 { Args: { "p_order_id": string }; Returns: {
               "actual_new_material_qty": number,
@@ -545,8 +654,8 @@ isOneToOne: true
 "customer_savings_ugx": number | null,
 "id": string,
 "is_demo": boolean,
-"material_breakdown": Json,
-"material_totals": Json,
+"material_breakdown": NonNullable<Json>,
+"material_totals": NonNullable<Json>,
 "new_material_reduction_pct": number | null,
 "new_material_reduction_qty": number | null,
 "order_id": string,
@@ -608,6 +717,15 @@ isOneToOne: true
 "current_role_is":
 { Args: { "p_role": Database["public"]['Enums']["user_role"] }; Returns: boolean
                            },
+"enqueue_deadline_reminders":
+{ Args: { "p_today"?: string }; Returns: number
+                           },
+"enqueue_impact_summaries":
+{ Args: { "p_today"?: string }; Returns: number
+                           },
+"enqueue_match_digests":
+{ Args: { "p_today"?: string }; Returns: number
+                           },
 "get_display_names":
 { Args: { "p_ids": (string)[] }; Returns: {
               "full_name": string,"id": string
@@ -615,6 +733,9 @@ isOneToOne: true
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"mark_notifications_read":
+{ Args: { "p_ids"?: (string)[] }; Returns: number
                            },
 "mark_order_ready":
 { Args: { "p_note"?: string,"p_order_id": string }; Returns: {
@@ -641,6 +762,9 @@ isOneToOne: true
 "owns_workshop":
 { Args: { "p_workshop_id": string }; Returns: boolean
                            },
+"prune_notifications":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "record_material_usage":
 { Args: { "p_items": Json,"p_order_id": string }; Returns: {
               "condition": Database["public"]['Enums']["material_condition"],
@@ -660,6 +784,9 @@ isOneToOne: true
         isOneToOne: false
         isSetofReturn: true
       } },
+"request_notification_email_verification":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "respond_to_order":
 { Args: { "p_accept": boolean,"p_note"?: string,"p_order_id": string }; Returns: {
               "commission_rate": number,
@@ -757,7 +884,7 @@ isOneToOne: true
       } }
           }
           Enums: {
-            "ai_status": "not_requested"|"succeeded"|"failed"|"manual","data_provenance": "estimated"|"measured"|"declared","fulfilment_route": "repair"|"recovered_production"|"new_production","material_condition": "new"|"recovered","material_preference": "prefer_recovered"|"recovered_only"|"new_only"|"no_preference","material_unit": "kg"|"m"|"pieces","order_status": "pending_acceptance"|"accepted"|"in_progress"|"ready_for_confirmation"|"completed"|"rejected"|"cancelled","product_category": "bags"|"clothing"|"accessories"|"home_textiles"|"furniture","quality_grade": "A"|"B"|"C","quotation_status": "submitted"|"accepted"|"rejected"|"withdrawn","request_status": "draft"|"open"|"ordered"|"completed"|"cancelled","request_type": "production"|"repair","service_type": "production"|"repair","user_role": "customer"|"artisan"
+            "ai_status": "not_requested"|"succeeded"|"failed"|"manual","data_provenance": "estimated"|"measured"|"declared","fulfilment_route": "repair"|"recovered_production"|"new_production","material_condition": "new"|"recovered","material_preference": "prefer_recovered"|"recovered_only"|"new_only"|"no_preference","material_unit": "kg"|"m"|"pieces","notification_type": "welcome"|"new_match"|"new_quotation"|"quotation_accepted"|"order_status"|"deadline_reminder"|"order_completed"|"impact_summary","order_status": "pending_acceptance"|"accepted"|"in_progress"|"ready_for_confirmation"|"completed"|"rejected"|"cancelled","product_category": "bags"|"clothing"|"accessories"|"home_textiles"|"furniture","quality_grade": "A"|"B"|"C","quotation_status": "submitted"|"accepted"|"rejected"|"withdrawn","request_status": "draft"|"open"|"ordered"|"completed"|"cancelled","request_type": "production"|"repair","service_type": "production"|"repair","user_role": "customer"|"artisan"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -877,7 +1004,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "ai_status": ["not_requested", "succeeded", "failed", "manual"],"data_provenance": ["estimated", "measured", "declared"],"fulfilment_route": ["repair", "recovered_production", "new_production"],"material_condition": ["new", "recovered"],"material_preference": ["prefer_recovered", "recovered_only", "new_only", "no_preference"],"material_unit": ["kg", "m", "pieces"],"order_status": ["pending_acceptance", "accepted", "in_progress", "ready_for_confirmation", "completed", "rejected", "cancelled"],"product_category": ["bags", "clothing", "accessories", "home_textiles", "furniture"],"quality_grade": ["A", "B", "C"],"quotation_status": ["submitted", "accepted", "rejected", "withdrawn"],"request_status": ["draft", "open", "ordered", "completed", "cancelled"],"request_type": ["production", "repair"],"service_type": ["production", "repair"],"user_role": ["customer", "artisan"]
+            "ai_status": ["not_requested", "succeeded", "failed", "manual"],"data_provenance": ["estimated", "measured", "declared"],"fulfilment_route": ["repair", "recovered_production", "new_production"],"material_condition": ["new", "recovered"],"material_preference": ["prefer_recovered", "recovered_only", "new_only", "no_preference"],"material_unit": ["kg", "m", "pieces"],"notification_type": ["welcome", "new_match", "new_quotation", "quotation_accepted", "order_status", "deadline_reminder", "order_completed", "impact_summary"],"order_status": ["pending_acceptance", "accepted", "in_progress", "ready_for_confirmation", "completed", "rejected", "cancelled"],"product_category": ["bags", "clothing", "accessories", "home_textiles", "furniture"],"quality_grade": ["A", "B", "C"],"quotation_status": ["submitted", "accepted", "rejected", "withdrawn"],"request_status": ["draft", "open", "ordered", "completed", "cancelled"],"request_type": ["production", "repair"],"service_type": ["production", "repair"],"user_role": ["customer", "artisan"]
           }
         }
 } as const
