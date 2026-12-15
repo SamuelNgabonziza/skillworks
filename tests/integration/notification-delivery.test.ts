@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { SUPABASE_URL, admin, newUser, type Client } from './helpers.ts'
 import type { Database } from '../../src/types/database.types.ts'
 
@@ -27,6 +27,12 @@ async function confirmFromEmail(u: { client: Client; email: string }) {
   const token = /verify=([0-9a-f]{64})/.exec(body.Text)![1]
   expect((await u.client.rpc('confirm_notification_email', { p_token: token })).error).toBeNull()
 }
+
+// Earlier local runs count against the rolling 24 h quotas; age them out so each run starts with a full budget.
+beforeAll(async () => {
+  await admin.from('notification_outbox').update({ sent_at: new Date(Date.now() - 25 * 3600_000).toISOString() })
+    .gt('sent_at', new Date(Date.now() - 24 * 3600_000).toISOString())
+})
 
 describe.skipIf(!secret)('send-notifications worker (local Mailpit)', () => {
   afterAll(async () => { await settings({ notification_email_enabled: false, notification_email_paused_until: null, notification_email_pause_reason: null }) })

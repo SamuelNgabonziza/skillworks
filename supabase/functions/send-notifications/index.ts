@@ -106,14 +106,15 @@ Deno.serve(async (req) => {
           await closeSmtp()
         } else if (outcome.status === 'failed') {
           await complete(job.id, false, outcome.detail, true); counts.failed++
+        } else if (outcome.fatal === 'quota') {
+          // Gmail refused for quota: requeue without using an attempt, then pause.
+          counts.retry++
+          await release(jobs.slice(i).map((j) => j.id))
+          await pause(`gmail quota ${outcome.detail}`)
+          await closeSmtp()
+          return Response.json({ ...counts, stopped: 'quota' }, { status: 503 })
         } else {
           await complete(job.id, false, outcome.detail); counts.retry++
-          if (outcome.fatal === 'quota') {
-            await release(jobs.slice(i + 1).map((j) => j.id))
-            await pause(`gmail quota ${outcome.detail}`)
-            await closeSmtp()
-            return Response.json({ ...counts, stopped: 'quota' }, { status: 503 })
-          }
         }
       }
     }

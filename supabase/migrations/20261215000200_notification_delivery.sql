@@ -15,6 +15,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   s public.platform_settings;
   v_budget integer;
+  v_verify_budget integer;
   j public.notification_outbox;
   v_email text;
   v_user_sent integer;
@@ -31,6 +32,11 @@ begin
    where (o.status = 'sent' and o.sent_at > now() - interval '24 hours')
       or (o.status = 'sending' and o.locked_at >= now() - interval '10 minutes');
   v_budget := least(v_budget, greatest(p_limit, 0), 25);
+  -- Verification emails (sent to not-yet-verified addresses) may use at most a quarter of the daily budget.
+  select greatest(0, s.notification_email_daily_limit / 4 - count(*))::integer into v_verify_budget
+    from public.notification_outbox o
+   where o.template = 'verify_email' and ((o.status = 'sent' and o.sent_at > now() - interval '24 hours')
+      or (o.status = 'sending' and o.locked_at >= now() - interval '10 minutes'));
   for j in
     select * from public.notification_outbox o
      where (o.status = 'pending' and o.next_attempt_at <= now())
@@ -53,13 +59,15 @@ begin
     select count(*) into v_user_sent from public.notification_outbox o
      where o.user_id = j.user_id and ((o.status = 'sent' and o.sent_at > now() - interval '24 hours')
        or (o.status = 'sending' and o.locked_at >= now() - interval '10 minutes'));
-    if v_user_sent >= s.notification_email_per_recipient_daily_limit then
+    if v_user_sent >= s.notification_email_per_recipient_daily_limit
+       or (j.template = 'verify_email' and v_verify_budget <= 0) then
       update public.notification_outbox o set next_attempt_at = now() + interval '1 hour' where o.id = j.id;
       continue;
     end if;
     update public.notification_outbox o set status = 'sending', locked_at = now(), attempts = o.attempts + 1,
       data_sent_at = null where o.id = j.id;
     v_budget := v_budget - 1;
+    if j.template = 'verify_email' then v_verify_budget := v_verify_budget - 1; end if;
     id := j.id; template := j.template; payload := j.payload; recipient := v_email; attempts := j.attempts + 1;
     return next;
   end loop;
@@ -96,11 +104,12 @@ begin
   if not found then raise exception 'Job % is not being sent', p_id; end if;
 end $$;
 
--- Returns claimed but unsent jobs to the queue without using an attempt (e.g. SMTP unavailable).
+-- Returns claimed jobs that SMTP did not accept (unavailable, or refused for quota) to the queue without using an
+-- attempt. Only called for jobs with a definite non-acceptance; uncertain handovers are never released.
 create or replace function public.release_notification_jobs(p_ids bigint[]) returns void
 language sql security definer set search_path = '' as $$
   update public.notification_outbox set status = 'pending', locked_at = null, attempts = greatest(attempts - 1, 0),
-    next_attempt_at = now() where id = any (p_ids) and status = 'sending' and data_sent_at is null;
+    data_sent_at = null, next_attempt_at = now() where id = any (p_ids) and status = 'sending';
 $$;
 
 -- Pauses all notification email (Gmail auth failure or quota). Password recovery is unaffected: it uses Supabase Auth.
