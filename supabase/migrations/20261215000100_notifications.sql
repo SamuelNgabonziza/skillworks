@@ -375,7 +375,7 @@ begin
     )
     select user_id, min(side) as side, count(*) as orders,
            sum(case when side = 'customer' then coalesce(customer_savings_ugx, 0) else artisan_proceeds_ugx end) as ugx,
-           (select string_agg(trim(to_char(q, 'FM999,999,990.###')) || ' ' || u, ', ' order by u)
+           (select string_agg(rtrim(to_char(q, 'FM999,999,990.999'), '.') || ' ' || u, ', ' order by u)
               from (select u, sum(q) as q from (
                       select t ->> 'unit' as u, (t ->> 'recovered_qty')::numeric as q
                         from recs r2, jsonb_array_elements(r2.material_totals) t where r2.user_id = recs.user_id
