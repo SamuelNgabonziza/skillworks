@@ -376,9 +376,13 @@ begin
     select user_id, min(side) as side, count(*) as orders,
            sum(case when side = 'customer' then coalesce(customer_savings_ugx, 0) else artisan_proceeds_ugx end) as ugx,
            (select string_agg(trim(to_char(q, 'FM999,999,990.###')) || ' ' || u, ', ' order by u)
-              from (select unit::text as u, sum(recovered_material_qty) as q from recs r2
-                     where r2.user_id = recs.user_id and r2.unit is not null and r2.recovered_material_qty > 0
-                     group by unit) t) as recovered
+              from (select u, sum(q) as q from (
+                      select t ->> 'unit' as u, (t ->> 'recovered_qty')::numeric as q
+                        from recs r2, jsonb_array_elements(r2.material_totals) t where r2.user_id = recs.user_id
+                      union all
+                      select r2.unit::text, r2.recovered_material_qty from recs r2
+                       where r2.user_id = recs.user_id and r2.material_totals = '[]'::jsonb and r2.unit is not null) per_unit
+                     where q > 0 group by u) t) as recovered
       from recs group by user_id
   loop
     v_body := x.orders || case when x.orders = 1 then ' completed order' else ' completed orders' end
@@ -419,6 +423,7 @@ declare
   v_recent integer;
 begin
   if v_user is null then raise exception 'Not signed in' using errcode = '42501'; end if;
+  perform 1 from public.notification_preferences where user_id = v_user for update; -- serialise per user
   select email into v_email from auth.users where id = v_user;
   if v_email is null then raise exception 'This account has no email address' using errcode = 'P0001'; end if;
   if public._notification_email_verified(v_user) then return false; end if;
@@ -474,9 +479,12 @@ declare
 begin
   select * into s from public.platform_settings where platform_settings.id;
   if not s.notification_email_enabled then return; end if;
+  -- One claimer at a time so concurrent workers cannot spend the same quota.
+  perform pg_advisory_xact_lock(hashtext('public.claim_notification_jobs'));
   select greatest(0, s.notification_email_daily_limit - count(*))::integer into v_budget
     from public.notification_outbox o
-   where (o.status = 'sent' and o.sent_at > now() - interval '24 hours') or o.status = 'sending';
+   where (o.status = 'sent' and o.sent_at > now() - interval '24 hours')
+      or (o.status = 'sending' and o.locked_at >= now() - interval '10 minutes');
   v_budget := least(v_budget, greatest(p_limit, 0), 25);
   for j in
     select * from public.notification_outbox o
@@ -491,13 +499,15 @@ begin
     if v_email is null or (j.template <> 'verify_email' and not public._notification_email_verified(j.user_id))
        or (j.template = 'verify_email' and lower(j.payload ->> 'email') <> lower(v_email))
        or (j.template <> 'verify_email' and not exists (
-             select 1 from public.notification_preferences p where p.user_id = j.user_id and p.email_enabled)) then
+             select 1 from public.notification_preferences p where p.user_id = j.user_id and p.email_enabled
+                and coalesce((to_jsonb(p) ->> ('email_' || j.template))::boolean, false))) then
       update public.notification_outbox o set status = 'skipped', last_error = 'recipient not verified or opted out',
         locked_at = null where o.id = j.id;
       continue;
     end if;
     select count(*) into v_user_sent from public.notification_outbox o
-     where o.user_id = j.user_id and ((o.status = 'sent' and o.sent_at > now() - interval '24 hours') or o.status = 'sending');
+     where o.user_id = j.user_id and ((o.status = 'sent' and o.sent_at > now() - interval '24 hours')
+       or (o.status = 'sending' and o.locked_at >= now() - interval '10 minutes'));
     if v_user_sent >= s.notification_email_per_recipient_daily_limit then
       update public.notification_outbox o set next_attempt_at = now() + interval '1 hour' where o.id = j.id;
       continue;

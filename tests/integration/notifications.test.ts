@@ -146,6 +146,28 @@ describe('notifications', () => {
     }
   })
 
+  it('skips opted-out categories at send time, ignores expired leases in quotas, and caps parallel claims', async () => {
+    const c = await newUser('customer')
+    await verifyEmail(c)
+    const ins = async (template: 'order_status' | 'new_quotation', key: string) =>
+      (await admin.from('notification_outbox').insert({ user_id: c.user.id, template, dedupe_key: `${key}:${c.user.id}`, payload: {} }).select().single()).data!
+    try {
+      await setEmail(true, 100, 2) // the verification email already used one of the two slots
+      await c.client.from('notification_preferences').update({ email_order_status: false }).eq('user_id', c.user.id)
+      const opted = await ins('order_status', 'cat')
+      // A lease abandoned 11 minutes ago no longer uses this recipient's remaining slot.
+      const stale = await ins('new_quotation', 'stale')
+      await admin.from('notification_outbox').update({ status: 'sending', locked_at: new Date(Date.now() - 11 * 60_000).toISOString() }).eq('id', stale.id)
+      const fresh = await ins('new_quotation', 'fresh')
+      const [w1, w2] = await Promise.all([admin.rpc('claim_notification_jobs', { p_limit: 25 }), admin.rpc('claim_notification_jobs', { p_limit: 25 })])
+      const mine = [...w1.data!, ...w2.data!].filter((j) => [opted.id, stale.id, fresh.id].includes(j.id))
+      expect(mine).toHaveLength(1) // per-recipient cap holds across parallel workers
+      expect((await admin.from('notification_outbox').select('status').eq('id', opted.id).single()).data!.status).toBe('skipped')
+    } finally {
+      await setEmail(false)
+    }
+  })
+
   it('a changed account email loses verification', async () => {
     const c = await newUser('customer')
     await verifyEmail(c)
